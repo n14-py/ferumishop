@@ -153,11 +153,15 @@ test('public page renders the contest without private data or invented participa
 
     assert.match(html, /FERUMI/);
     assert.match(html, /DROP 001/);
-    assert.match(html, /¡TU CAJA PUEDE LLEVARTE MÁS!/);
-    assert.match(html, /Gracias por formar parte del primer lanzamiento oficial de FERUMI/);
+    assert.match(html, /Todo gran comienzo tiene una primera historia/);
+    assert.match(html, /Queremos celebrar este comienzo con vos/);
+    assert.match(html, /Gracias por ser parte del DROP 001/);
+    assert.match(html, /Tu cajita tiene una historia/);
+    assert.match(html, /#FerumiDrop001/);
     assert.match(html, /Participar ahora/);
+    assert.match(html, /Cinco premios/);
     assert.match(html, /Video más viral/);
-    assert.match(html, /Una caja completa del DROP 01, igual a la que compró la ganadora/);
+    assert.match(html, /Una caja completa del DROP 001/);
     assert.match(html, /Video más creativo/);
     assert.match(html, /pegamento \+ pinza/);
     assert.match(html, /Sorteo entre participantes/);
@@ -168,9 +172,11 @@ test('public page renders the contest without private data or invented participa
     assert.match(html, /Confirmo que soy compradora del DROP 001 de FERUMI/);
     assert.match(html, /Enviar mi participación/);
     assert.match(html, /\+ Agregar otro video/);
-    assert.match(html, /Nuestras participantes/);
-    assert.match(html, /Conocé a las personas que ya están formando parte del primer DROP de FERUMI/);
+    assert.match(html, /Ellas ya son parte de nuestra historia/);
+    assert.match(html, /Conocé a las clientas que ya compartieron su experiencia con FERUMI/);
+    assert.match(html, /Paraguaya como vos/);
     assert.match(html, /action="\/participardrop-001\/registro"/);
+    assert.match(html, /src="\/img\/ferumi-logo.png"/);
     assert.doesNotMatch(html, /0991555666/);
     assert.doesNotMatch(html, /595991555666/);
     assert.match(html, /AB12CD34EF/);

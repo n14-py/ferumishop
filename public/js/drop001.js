@@ -151,7 +151,6 @@
         show($('#drop-ticket'), true);
         show($('#drop-register'), false);
         cardFor(ticket);
-        const code = $('#ticket-code');
         if (code) code.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -301,5 +300,84 @@
                 showError('No pudimos cargar más participantes.');
             }
         });
+    }
+})();
+
+(function () {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const intro = document.getElementById('drop-intro');
+    if (intro && !reduce) {
+        let seen = false;
+        try { seen = sessionStorage.getItem('ferumi-drop001-intro') === '1'; } catch { seen = false; }
+        if (!seen) {
+            intro.hidden = false;
+            document.body.classList.add('drop-intro-on');
+            let closed = false;
+            const close = () => {
+                if (closed) return;
+                closed = true;
+                try { sessionStorage.setItem('ferumi-drop001-intro', '1'); } catch { /* la presentación vuelve a mostrarse en este navegador */ }
+                intro.classList.add('is-out');
+                const finish = () => {
+                    intro.hidden = true;
+                    document.body.classList.remove('drop-intro-on');
+                };
+                if (reduce) finish();
+                else window.setTimeout(finish, 560);
+            };
+            const skip = intro.querySelector('[data-intro-skip]');
+            if (skip) skip.addEventListener('click', close);
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') close();
+            });
+            window.setTimeout(close, 2800);
+        }
+    }
+
+    const nav = document.querySelector('.drop-nav');
+    if (nav && 'IntersectionObserver' in window) {
+        const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+        const byId = new Map(links.map((link) => [link.getAttribute('href').slice(1), link]));
+        const sections = Array.from(byId.keys()).map((id) => document.getElementById(id)).filter(Boolean);
+        const watcher = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                links.forEach((link) => link.classList.remove('is-here'));
+                const current = byId.get(entry.target.id);
+                if (current) current.classList.add('is-here');
+            });
+        }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+        sections.forEach((section) => watcher.observe(section));
+    }
+
+    const marks = document.querySelectorAll('[data-step-mark]');
+    const steps = document.querySelectorAll('.drop-step');
+    if (marks.length && steps.length && 'IntersectionObserver' in window) {
+        const markByStep = new Map(Array.from(marks).map((mark) => [mark.getAttribute('data-step-mark'), mark]));
+        const stepWatcher = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                marks.forEach((mark) => mark.classList.remove('is-now'));
+                const mark = markByStep.get(entry.target.getAttribute('data-step'));
+                if (mark) mark.classList.add('is-now');
+            });
+        }, { rootMargin: '-40% 0px -40% 0px', threshold: 0 });
+        steps.forEach((step) => stepWatcher.observe(step));
+    }
+
+    if (!reduce && 'IntersectionObserver' in window) {
+        document.documentElement.classList.add('drop-animate');
+        const reveal = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('is-in');
+                reveal.unobserve(entry.target);
+            });
+        }, { threshold: 0.2, rootMargin: '0px 0px -8% 0px' });
+        document.querySelectorAll('.drop-reveal').forEach((section) => reveal.observe(section));
+        window.setTimeout(() => {
+            if (document.querySelector('.drop-reveal.is-in')) return;
+            document.querySelectorAll('.drop-reveal').forEach((section) => section.classList.add('is-in'));
+        }, 1600);
     }
 })();
