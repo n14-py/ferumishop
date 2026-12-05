@@ -1,0 +1,342 @@
+/* DROP 001. Estilos solo de /participardrop-001. */
+body.fm-drop-page { background: var(--background-color); }
+body.fm-drop-page .floating-cart-btn { display: none !important; }
+
+.fm-drop {
+    width: 100%;
+    max-width: var(--content-w);
+    margin: 0 auto;
+    padding: 0.4rem var(--gutter) 4.5rem;
+}
+
+.drop-hero, .drop-section, #drop-ticket, #drop-register, #drop-return {
+    scroll-margin-top: calc(var(--header-h, 64px) + 16px);
+}
+.drop-hero { padding: 1.6rem 0 0.4rem; max-width: 40rem; }
+.drop-brand {
+    margin: 0;
+    font-family: var(--font-family-headings);
+    font-size: 1.35rem;
+    letter-spacing: 0.18em;
+    color: var(--ink);
+}
+.drop-edition {
+    margin: 0.35rem 0 1rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    color: var(--primary-color-dark);
+}
+.drop-hero h1 {
+    margin: 0 0 1rem;
+    max-width: 12ch;
+    font-size: clamp(2.15rem, 10vw, 4.2rem);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+}
+.drop-lead {
+    margin: 0 0 1.4rem;
+    max-width: 38rem;
+    color: var(--ink-soft);
+    font-size: 1.02rem;
+    line-height: 1.65;
+}
+.drop-cta, .drop-submit, .drop-add, .drop-another, .drop-more {
+    text-transform: uppercase;
+}
+.drop-cta { width: 100%; max-width: 20rem; }
+.drop-submit, .drop-another, .drop-more { width: 100%; }
+
+.drop-section { padding-top: 3rem; }
+.drop-section-head { margin-bottom: 1.1rem; }
+.drop-section-head h2 {
+    margin: 0;
+    font-size: clamp(1.8rem, 6vw, 2.7rem);
+    line-height: 1.05;
+}
+.drop-section-head .drop-lead { margin-top: 0.7rem; }
+
+.drop-prizes {
+    background: #fff;
+    border: 1px solid rgba(242, 90, 164, 0.16);
+    border-radius: 22px;
+}
+.drop-prize {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr;
+    gap: 0.9rem;
+    align-items: start;
+    padding: 1.05rem 1rem;
+}
+.drop-prize + .drop-prize { border-top: 1px solid rgba(242, 90, 164, 0.14); }
+.drop-prize-media {
+    width: 4.5rem;
+    height: 5.4rem;
+    border-radius: 16px;
+    background: var(--primary-color-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.drop-prize-media img { width: 100%; height: 100%; object-fit: cover; }
+.drop-prize-num {
+    font-family: var(--font-family-headings);
+    font-size: 1.45rem;
+    color: var(--primary-color-dark);
+}
+.drop-prize-kicker {
+    margin: 0 0 0.15rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--primary-color-dark);
+}
+.drop-prize h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.35rem;
+    line-height: 1.15;
+}
+.drop-prize-award, .drop-prize-rule { margin: 0; }
+.drop-prize-award { color: var(--ink); font-weight: 500; }
+.drop-prize-rule { margin-top: 0.3rem; color: var(--ink-soft); font-size: 0.92rem; }
+
+.drop-panel, .drop-return, .drop-form {
+    max-width: 40rem;
+}
+.drop-panel {
+    background: #fff;
+    border: 1px solid rgba(242, 90, 164, 0.16);
+    border-radius: 22px;
+    padding: 1.15rem 1rem 1.2rem;
+}
+.drop-ticket h2 { margin: 0 0 0.35rem; font-size: clamp(1.7rem, 6vw, 2.3rem); }
+.drop-ticket-name {
+    margin: 0 0 1rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+.drop-field-label, .drop-label {
+    display: block;
+    margin: 0.95rem 0 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+.drop-code {
+    margin: 0;
+    font-family: var(--font-family-headings);
+    font-size: clamp(1.35rem, 5vw, 2rem);
+    letter-spacing: 0.03em;
+    color: var(--primary-color-dark);
+    line-height: 1.2;
+    user-select: all;
+    overflow-wrap: anywhere;
+}
+.drop-secret {
+    margin: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.05rem;
+    letter-spacing: 0.14em;
+    user-select: all;
+}
+.drop-claim {
+    margin-top: 0.8rem;
+    padding-top: 0.2rem;
+}
+.drop-note, .drop-help {
+    margin: 0.45rem 0 0;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+.drop-copy {
+    margin-top: 0.45rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--primary-color-dark);
+    font-family: var(--font-family-body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    min-height: 44px;
+}
+.drop-gos { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.35rem; }
+.drop-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    background: var(--blush, #fff8fc);
+    color: var(--ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+.drop-go i { color: var(--primary-color-dark); width: 1rem; text-align: center; }
+.drop-form-next { margin-top: 1.3rem; padding-top: 0.2rem; }
+.drop-videos-title {
+    margin: 0.4rem 0 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--primary-color-dark);
+}
+.drop-another { margin-top: 0.7rem; }
+
+.drop-input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--font-family-body);
+    font-size: 16px;
+}
+.drop-input:focus { outline: none; border-color: var(--primary-color); }
+.drop-fieldset {
+    margin: 1.2rem 0 0;
+    padding: 0;
+    border: 0;
+}
+.drop-fieldset legend {
+    padding: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--primary-color-dark);
+}
+.drop-video-line { display: flex; gap: 0.45rem; align-items: center; }
+.drop-video-line .drop-input { flex: 1; min-width: 0; }
+.drop-remove {
+    flex: none;
+    min-height: 48px;
+    padding: 0 0.8rem;
+    border: 1px solid rgba(242, 90, 164, 0.35);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--font-family-body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+.drop-add { margin-top: 0.75rem; }
+.drop-check {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    margin: 1.15rem 0 1rem;
+    font-size: 0.95rem;
+    line-height: 1.45;
+}
+.drop-check input {
+    width: 1.2rem;
+    height: 1.2rem;
+    margin-top: 0.15rem;
+    accent-color: var(--primary-color);
+    flex: none;
+}
+.drop-submit { margin-top: 0.35rem; }
+.drop-alert, .drop-notice {
+    max-width: 40rem;
+    margin: 0 0 0.9rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 14px;
+    background: #fff;
+    line-height: 1.45;
+}
+.drop-alert { border: 1px solid #e7b4be; color: #8d2432; }
+.drop-notice { border: 1px solid rgba(242, 90, 164, 0.28); color: var(--ink); }
+
+.drop-return {
+    max-width: 40rem;
+    margin-top: 1rem;
+    background: #fff;
+    border: 1px solid rgba(242, 90, 164, 0.16);
+    border-radius: 22px;
+    padding: 0.35rem 1rem 0.2rem;
+}
+.drop-return summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+.drop-return .drop-form { padding-bottom: 1rem; }
+.drop-return[open] summary { margin-bottom: 0.2rem; }
+
+.drop-empty { margin: 0; color: var(--ink-soft); max-width: 34rem; }
+.drop-board { display: grid; gap: 0.75rem; }
+.drop-card {
+    background: #fff;
+    border: 1px solid rgba(242, 90, 164, 0.16);
+    border-radius: 18px;
+    padding: 1rem 1rem 0.9rem;
+}
+.drop-card h3 {
+    margin: 0;
+    font-family: var(--font-family-body);
+    font-size: 1.02rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.3;
+}
+.drop-card-code {
+    margin: 0.2rem 0 0.7rem;
+    color: var(--primary-color-dark);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+.drop-more { max-width: 40rem; margin-top: 0.9rem; }
+
+.drop-hp {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.drop-ticket[hidden],
+#drop-register[hidden],
+#drop-board[hidden],
+#drop-empty[hidden],
+#ticket-claim-box[hidden],
+#drop-error[hidden],
+#drop-notice[hidden],
+.drop-remove[hidden] { display: none !important; }
+
+@media (min-width: 760px) {
+    .drop-prize { grid-template-columns: 7.5rem 1fr; gap: 1.2rem; padding: 1.25rem 1.3rem; }
+    .drop-prize-media { width: 7.5rem; height: 8.6rem; border-radius: 18px; }
+    .drop-prize-num { font-size: 2rem; }
+    .drop-panel { padding: 1.4rem 1.4rem 1.45rem; }
+    .drop-board { grid-template-columns: 1fr 1fr; }
+    .drop-cta, .drop-submit, .drop-another, .drop-more, .drop-add { width: auto; }
+    .drop-add, .drop-another, .drop-more { min-width: 16rem; }
+}
+
+@media (min-width: 1100px) {
+    .drop-board { grid-template-columns: 1fr 1fr 1fr; }
+}

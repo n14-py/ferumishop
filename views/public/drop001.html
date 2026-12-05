@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DROP 001 — FERUMI</title>
+    <%- include('../partials/seo.html', { pageTitle: 'DROP 001', seoDescription: 'Participá del DROP 001 de FERUMI. Registrá el enlace de tu video y obtené tu número de participación.' }) %>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/drop001.css">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body class="fm-drop-page">
+<%- include('../partials/header.html') %>
+<%
+    const people = (board && board.participants) ? board.participants : [];
+    const prizeList = prizes || [];
+    const iconFor = function (platform) {
+        if (platform === 'tiktok') return 'fab fa-tiktok';
+        if (platform === 'instagram') return 'fab fa-instagram';
+        if (platform === 'facebook') return 'fab fa-facebook-f';
+        if (platform === 'youtube') return 'fab fa-youtube';
+        return 'fas fa-link';
+    };
+%>
+<main class="fm-drop">
+    <section class="drop-hero">
+        <p class="drop-brand">FERUMI</p>
+        <p class="drop-edition">DROP 001</p>
+        <h1>¡TU CAJA PUEDE LLEVARTE MÁS!</h1>
+        <p class="drop-lead">Gracias por formar parte del primer lanzamiento oficial de FERUMI. Queremos celebrar con vos y premiar tu creatividad. Publicá tu video, registrá tu participación y participá por premios exclusivos de nuestra marca.</p>
+        <a class="btn btn-primary drop-cta" href="#participar">Participar ahora</a>
+    </section>
+
+    <section class="drop-section" id="premios" aria-labelledby="drop-premios-title">
+        <header class="drop-section-head">
+            <p class="fm-kicker">DROP 001</p>
+            <h2 id="drop-premios-title">Premios</h2>
+        </header>
+        <div class="drop-prizes">
+            <% prizeList.forEach(function (prize) { %>
+            <article class="drop-prize">
+                <div class="drop-prize-media">
+                    <% if (prize.imageUrl) { %>
+                    <img src="<%= prize.imageUrl %>" alt="<%= prize.title %>">
+                    <% } else { %>
+                    <span class="drop-prize-num"><%= String(prize.slot).padStart(2, '0') %></span>
+                    <% } %>
+                </div>
+                <div class="drop-prize-copy">
+                    <p class="drop-prize-kicker"><%= prize.kicker %></p>
+                    <h3><%= prize.title %></h3>
+                    <p class="drop-prize-award"><%= prize.award %></p>
+                    <p class="drop-prize-rule"><%= prize.rule %></p>
+                </div>
+            </article>
+            <% }) %>
+        </div>
+    </section>
+
+    <section class="drop-section" id="participar" aria-labelledby="drop-participar-title">
+        <header class="drop-section-head">
+            <p class="fm-kicker">Registro</p>
+            <h2 id="drop-participar-title">Participar</h2>
+        </header>
+
+        <p id="drop-notice" class="drop-notice" hidden></p>
+        <div id="drop-error" class="drop-alert" role="alert" <% if (!formError) { %>hidden<% } %>><%= formError || '' %></div>
+
+        <section id="drop-ticket" class="drop-panel drop-ticket" <% if (!ticket) { %>hidden<% } %> aria-live="polite">
+            <p class="fm-kicker">Listo</p>
+            <h2>Tu participación fue recibida</h2>
+            <p class="drop-ticket-name" id="ticket-name"><%= ticket ? ticket.name : '' %></p>
+            <p class="drop-field-label">Número de participación</p>
+            <p class="drop-code" id="ticket-code"><%= ticket ? ticket.code : '' %></p>
+            <button type="button" class="drop-copy" data-copy="#ticket-code" data-label="Copiar número">Copiar número</button>
+
+            <div class="drop-claim" id="ticket-claim-box" <% if (!ticket || !ticket.claim) { %>hidden<% } %>>
+                <p class="drop-field-label">Clave para sumar videos</p>
+                <p class="drop-secret" id="ticket-claim"><%= ticket && ticket.claim ? ticket.claim : '' %></p>
+                <button type="button" class="drop-copy" data-copy="#ticket-claim" data-label="Copiar clave">Copiar clave</button>
+                <p class="drop-note">Guardá esta clave. Con tu número y esta clave podés agregar videos después, sin generar otra participación.</p>
+            </div>
+
+            <p class="drop-field-label">Enlaces registrados</p>
+            <div class="drop-gos" id="ticket-links">
+                <% if (ticket && ticket.videos) { ticket.videos.forEach(function (video) { %>
+                <a class="drop-go" href="<%= video.url %>" target="_blank" rel="noopener noreferrer">
+                    <i class="<%= iconFor(video.platform) %>" aria-hidden="true"></i>
+                    <span><%= video.label %></span>
+                </a>
+                <% }) } %>
+            </div>
+            <p class="drop-note">Tu teléfono no se publica. Queda reservado para el equipo FERUMI.</p>
+
+            <form id="drop-more-form" class="drop-form drop-form-next" method="POST" action="/participardrop-001/videos">
+                <p class="drop-videos-title">Sumar otro video</p>
+                <div data-video-box data-prefix="sumar">
+                    <div data-video-list>
+                        <div class="drop-video-row">
+                            <label class="drop-label" for="sumar-1">Enlace del video</label>
+                            <div class="drop-video-line">
+                                <input id="sumar-1" class="drop-input" type="url" name="enlaces" inputmode="url" placeholder="https://" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+                                <button type="button" class="drop-remove" data-remove-video hidden>Quitar</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-secondary drop-add" data-add-video>+ Agregar otro video</button>
+                </div>
+                <button type="submit" class="btn btn-primary drop-submit">Agregar a mi participación</button>
+            </form>
+            <button type="button" class="btn btn-secondary drop-another" id="drop-another">Registrar otra participación</button>
+        </section>
+
+        <div id="drop-register" <% if (ticket) { %>hidden<% } %>>
+            <form id="drop-form" class="drop-panel drop-form" method="POST" action="/participardrop-001/registro">
+                <div class="drop-hp" aria-hidden="true">
+                    <label for="company_website">Sitio web</label>
+                    <input id="company_website" name="company_website" type="text" tabindex="-1" autocomplete="off">
+                </div>
+                <input type="hidden" name="formToken" value="<%= formToken %>">
+
+                <label class="drop-label" for="drop-nombre">Nombre y apellido</label>
+                <input class="drop-input" id="drop-nombre" name="nombre" type="text" autocomplete="name" maxlength="80" required>
+
+                <label class="drop-label" for="drop-telefono">Número de teléfono / WhatsApp</label>
+                <input class="drop-input" id="drop-telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required>
+
+                <fieldset class="drop-fieldset">
+                    <legend>Tus videos</legend>
+                    <p class="drop-help">Pegá el enlace de tu publicación. Puede ser TikTok, Instagram, Facebook, YouTube u otra página pública.</p>
+                    <div data-video-box data-prefix="enlace">
+                        <div data-video-list>
+                            <div class="drop-video-row">
+                                <label class="drop-label" for="enlace-1">Enlace del video</label>
+                                <div class="drop-video-line">
+                                    <input id="enlace-1" class="drop-input" type="url" name="enlaces" inputmode="url" placeholder="https://" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+                                    <button type="button" class="drop-remove" data-remove-video hidden>Quitar</button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-secondary drop-add" data-add-video>+ Agregar otro video</button>
+                    </div>
+                </fieldset>
+
+                <label class="drop-check">
+                    <input type="checkbox" name="acepto" value="1" required>
+                    <span>Confirmo que soy compradora del DROP 001 de FERUMI, que los enlaces corresponden a mis publicaciones y que acepto las bases de participación.</span>
+                </label>
+
+                <button type="submit" class="btn btn-primary drop-submit">Enviar mi participación</button>
+            </form>
+        </div>
+
+        <details class="drop-return" id="drop-return">
+            <summary>Ya tengo mi número de participación</summary>
+            <form id="drop-return-form" class="drop-form" method="POST" action="/participardrop-001/videos">
+                <p class="drop-help">Sumá enlaces a la misma participación. No se crea otro número.</p>
+                <label class="drop-label" for="drop-codigo">Número de participación</label>
+                <input class="drop-input" id="drop-codigo" name="codigo" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="FERUMI-DROP001-0001" required>
+                <label class="drop-label" for="drop-clave">Clave</label>
+                <input class="drop-input" id="drop-clave" name="clave" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                <div data-video-box data-prefix="extra">
+                    <div data-video-list>
+                        <div class="drop-video-row">
+                            <label class="drop-label" for="extra-1">Enlace del video</label>
+                            <div class="drop-video-line">
+                                <input id="extra-1" class="drop-input" type="url" name="enlaces" inputmode="url" placeholder="https://" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+                                <button type="button" class="drop-remove" data-remove-video hidden>Quitar</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-secondary drop-add" data-add-video>+ Agregar otro video</button>
+                </div>
+                <button type="submit" class="btn btn-primary drop-submit">Agregar videos</button>
+            </form>
+        </details>
+    </section>
+
+    <section class="drop-section" id="participantes" aria-labelledby="drop-people-title">
+        <header class="drop-section-head">
+            <p class="fm-kicker">DROP 001</p>
+            <h2 id="drop-people-title">Nuestras participantes</h2>
+            <p class="drop-lead">Conocé a las personas que ya están formando parte del primer DROP de FERUMI.</p>
+        </header>
+        <p id="drop-empty" class="drop-empty" <% if (people.length) { %>hidden<% } %>>Cuando se registren las primeras compradoras, van a aparecer acá.</p>
+        <div id="drop-board" class="drop-board" <% if (!people.length) { %>hidden<% } %>>
+            <% people.forEach(function (person) { %>
+            <article class="drop-card" data-code="<%= person.code %>">
+                <h3><%= person.name %></h3>
+                <p class="drop-card-code"><%= person.code %></p>
+                <div class="drop-gos">
+                    <% person.videos.forEach(function (video) { %>
+                    <a class="drop-go" href="<%= video.url %>" target="_blank" rel="noopener noreferrer">
+                        <i class="<%= iconFor(video.platform) %>" aria-hidden="true"></i>
+                        <span><%= video.label %></span>
+                    </a>
+                    <% }) %>
+                </div>
+            </article>
+            <% }) %>
+        </div>
+        <% if (board && board.page < board.pages) { %>
+        <button type="button" class="btn btn-secondary drop-more" id="drop-more" data-page="<%= board.page %>">Ver más participantes</button>
+        <% } %>
+    </section>
+</main>
+<%- include('../partials/footer.html') %>
+<script src="/js/drop001.js"></script>
+</body>
+</html>
