@@ -8,7 +8,7 @@ Módulo independiente de reparto. No modifica ventas, stock, caja clásica ni la
 | --- | --- | --- |
 | Panel de administración | `/admin/delivery` | Sesión de admin con permisos `delivery.*` |
 | Repartidores (cuentas, claves) | `/admin/delivery/repartidores` | `delivery.drivers` |
-| Térmica de delivery (para la impresora) | `/logistica/delivery/termica/pendientes` | Pública, sin contraseña, fondo blanco |
+| Térmica de delivery (para la impresora) | `/logistica/delivery/termica/pendientes` | Pública, sin contraseña, fondo blanco, tickets con QR apilados y un único botón "Ya imprimí - liberar todo" al final |
 | App del repartidor (celular) | `/reparto` | Usuario y clave propios del repartidor |
 | QR del ticket | `/d/<token>` | Token aleatorio de 22 caracteres |
 

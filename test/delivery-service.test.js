@@ -363,23 +363,19 @@ test('la cola de impresión de delivery entrega cada pedido una sola vez', async
     const pending = await svc.pendingPrint();
     assert.deepEqual(pending.map((o) => o.number), [a.number, b.number]);
 
-    const [one, two] = await Promise.all([svc.leasePrint({ all: true }, admin), svc.leasePrint({ all: true }, admin)]);
-    assert.equal(one.orders.length + two.orders.length, 2);
-    assert.equal((await svc.leasePrint({ ids: [String(a._id)] }, admin)).orders.length, 0);
-
-    const batch = one.orders.length ? one : two;
-    assert.equal(await svc.confirmPrint(batch.batchId, admin), 2);
-    assert.equal(await svc.confirmPrint(batch.batchId, admin), 0);
+    const ids = pending.map((o) => String(o._id));
+    const [one, two] = await Promise.all([svc.markPrinted(ids, admin), svc.markPrinted(ids, admin)]);
+    assert.equal(one + two, 2);
+    assert.equal(await svc.markPrinted([String(c._id)], admin), 0);
     assert.equal((await svc.pendingPrint()).length, 0);
     assert.equal((await Order.findById(a._id)).printCount, 1);
 
     await assert.rejects(svc.requestReprint(a._id, { actor: admin, reason: '' }), /motivo/);
     await svc.requestReprint(a._id, { actor: admin, reason: 'Se arrugó el papel' });
     assert.equal((await svc.pendingPrint()).length, 1);
-    const single = await svc.leasePrint({ ids: [String(a._id)] }, admin);
-    assert.equal(single.orders.length, 1);
-    assert.equal(await svc.releasePrint(single.batchId, admin), 1);
-    assert.equal((await svc.pendingPrint()).length, 1);
+    assert.equal(await svc.markPrinted([String(a._id)], admin), 1);
+    assert.equal((await svc.pendingPrint()).length, 0);
+    assert.equal((await Order.findById(a._id)).printCount, 2);
 });
 
 test('la ubicación se interpreta desde coordenadas o enlaces de Google Maps y descarta lo inválido', () => {
