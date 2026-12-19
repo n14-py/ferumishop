@@ -210,6 +210,7 @@
     }).observe(confirmStep, { attributes: true, attributeFilter: ['class'] });
 
     modal.addEventListener('shown.bs.modal', function () {
+        if (isDelivery()) idem.value = newKey();
         if (timer) clearInterval(timer);
         timer = setInterval(refresh, 300);
     });
@@ -222,10 +223,19 @@
         city.value = '';
         address.value = '';
         notes.value = '';
+        paidProducts.value = '';
+        paidDelivery.value = '';
+        if (customerName) customerName.value = '';
+        if (customerPhone) customerPhone.value = '';
+        if (location) location.value = '';
         zoneSelect.value = '';
         zoneId.value = '';
         mode.value = 'todo_pendiente';
         applyMode();
+    });
+
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) window.location.reload();
     });
 
     applyMode();

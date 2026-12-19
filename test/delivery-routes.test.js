@@ -102,6 +102,7 @@ test.after(async () => {
 
 async function createViaForm(overrides = {}) {
     const prod = await Product.create({ name: 'Rímel Ferumi', costPrice: 20000, price: 60000, stock: 6 });
+    const formKey = `form-${Date.now()}-${Math.random()}`;
     const res = await request('POST', '/admin/delivery/ventas', {
         body: {
             itemsJson: JSON.stringify([{ productId: String(prod._id), quantity: 2, sellPrice: 50000, variantName: '' }]),
@@ -114,18 +115,19 @@ async function createViaForm(overrides = {}) {
             deliveryPaymentMode: 'productos_pagados',
             paymentMethod: 'transferencia',
             deliveryNotes: 'Timbre roto',
-            deliveryIdempotencyKey: `form-${Date.now()}-${Math.random()}`,
+            deliveryIdempotencyKey: formKey,
             ...overrides
         }
     });
-    return { res, prod };
+    const order = await mongoose.model('DeliveryOrder').findOne({ idempotencyKey: overrides.deliveryIdempotencyKey || formKey });
+    return { res, prod, order, detailUrl: order ? `/admin/delivery/pedidos/${order._id}` : '' };
 }
 
 test('el formulario crea el pedido, registra solo lo recibido y no toca el stock', async () => {
-    const { res, prod } = await createViaForm();
+    const { res, prod, order } = await createViaForm();
     assert.equal(res.status, 302);
-    assert.match(res.headers.location, /^\/admin\/delivery\/pedidos\/[a-f0-9]{24}$/);
-    const order = await mongoose.model('DeliveryOrder').findById(res.headers.location.split('/').pop());
+    assert.equal(res.headers.location, '/admin/caja');
+    assert.ok(order);
     assert.equal(order.productsAmount, 100000);
     assert.equal(order.deliveryFee, 20000);
     assert.equal(order.productsReceived, 100000);
@@ -165,8 +167,7 @@ test('permisos: sin sesión redirige, el viewer no puede escribir ni confirmar',
 });
 
 test('el detalle muestra el botón, la confirmación con productos y cantidades, y el estado del stock', async () => {
-    const { res } = await createViaForm();
-    const detailUrl = res.headers.location;
+    const { detailUrl } = await createViaForm();
     const detail = await request('GET', detailUrl);
     assert.equal(detail.status, 200);
     assert.match(detail.text, /Confirmar entrega y descontar stock/);
@@ -193,14 +194,14 @@ test('el detalle muestra el botón, la confirmación con productos y cantidades,
 });
 
 test('sin stock suficiente la confirmación se informa y no descuenta', async () => {
-    const { res, prod } = await createViaForm();
+    const { detailUrl, prod } = await createViaForm();
     await Product.updateOne({ _id: prod._id }, { $set: { stock: 1 } });
-    const detail = await request('GET', res.headers.location);
+    const detail = await request('GET', detailUrl);
     assert.match(detail.text, /No hay stock suficiente para confirmar/);
-    const confirm = await request('POST', `${res.headers.location}/confirmar-entrega`, { body: {} });
+    const confirm = await request('POST', `${detailUrl}/confirmar-entrega`, { body: {} });
     assert.equal(confirm.status, 302);
     assert.equal((await Product.findById(prod._id)).stock, 1);
-    const after = await request('GET', res.headers.location);
+    const after = await request('GET', detailUrl);
     assert.match(after.text, /No hay stock suficiente/);
 });
 
@@ -249,10 +250,11 @@ test('la térmica de delivery es pública, blanca, apila los tickets con QR y so
     assert.match(list.text, /COBRAR AL ENTREGAR: 20\.000 Gs\./);
     assert.match(list.text, /OBS:<\/b> Dejar con el portero/);
     assert.equal((list.text.match(/<button/g) || []).length, 1);
-    assert.match(list.text, /YA IMPRIMÍ - LIBERAR TODO/);
+    assert.match(list.text, /aria-label="Ya imprimí - liberar todo"/);
     assert.equal((list.text.match(/name="ids"/g) || []).length, 2);
     assert.ok(list.text.indexOf('class="zona-accion"') > list.text.lastIndexOf('class="ticket"'));
-    assert.match(list.text, /\.zona-accion \{ margin-top: 800px/);
+    assert.doesNotMatch(list.text, /margin-top: 800px/);
+    assert.match(list.text, /\.btn-liberar \{[^}]*background: #fff[^}]*border-top: 2px dashed #000/);
 
     const ids = [...list.text.matchAll(/name="ids" value="([a-f0-9]{24})"/g)].map((m) => m[1]);
     const noOrigin = await request('POST', '/logistica/delivery/termica/liberar', { role: null, sameOrigin: false, body: { ids } });
