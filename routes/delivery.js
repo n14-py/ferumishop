@@ -543,7 +543,7 @@ module.exports = function registerDelivery(app, deps) {
 
     // ---------- Pantalla térmica exclusiva de delivery ----------
     // URL pensada para la impresora: pública, sin contraseña ni sesión, igual que la cola térmica clásica.
-    // Las operaciones son idempotentes por lote (lease), solo aceptan solicitudes del mismo origen y están limitadas por IP.
+    // "Liberar" marca solo los pedidos mostrados (idempotente); los POST exigen mismo origen y hay límite por IP.
 
     const printerLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120 });
     const printerActor = { kind: 'sistema', id: 'termica', name: 'Impresora térmica' };
@@ -554,43 +554,17 @@ module.exports = function registerDelivery(app, deps) {
             const orders = await svc.pendingPrint();
             res.render('public/delivery-cola', {
                 tickets: orders.map(ticket.ticketFromOrder),
-                gs: ticket.gsPlain,
-                flashError: req.query.error ? clean(req.query.error, 200) : ''
-            });
-        } catch (err) { next(err); }
-    });
-
-    app.post('/logistica/delivery/termica/imprimir', printerLimiter, originGuard, async (req, res, next) => {
-        try {
-            noStore(res);
-            const raw = req.body?.ids;
-            const ids = (Array.isArray(raw) ? raw : raw ? [raw] : []).map(String);
-            const all = req.body?.all === '1';
-            if (!all && !ids.length) return res.redirect('/logistica/delivery/termica/pendientes?error=' + encodeURIComponent('Elegí al menos un ticket.'));
-            const { batchId, orders } = await svc.leasePrint({ ids, all }, printerActor);
-            if (!orders.length) {
-                return res.redirect('/logistica/delivery/termica/pendientes?error=' + encodeURIComponent('Esos tickets ya se estaban imprimiendo o ya fueron impresos.'));
-            }
-            res.render('public/delivery-ticket-lote', {
-                batchId,
-                tickets: orders.map(ticket.ticketFromOrder),
                 gs: ticket.gsPlain
             });
         } catch (err) { next(err); }
     });
 
-    app.post('/logistica/delivery/termica/lote/:batchId/confirmar', printerLimiter, originGuard, async (req, res, next) => {
+    app.post('/logistica/delivery/termica/liberar', printerLimiter, originGuard, async (req, res, next) => {
         try {
             noStore(res);
-            await svc.confirmPrint(clean(req.params.batchId, 40), printerActor);
-            res.redirect('/logistica/delivery/termica/pendientes');
-        } catch (err) { next(err); }
-    });
-
-    app.post('/logistica/delivery/termica/lote/:batchId/liberar', printerLimiter, originGuard, async (req, res, next) => {
-        try {
-            noStore(res);
-            await svc.releasePrint(clean(req.params.batchId, 40), printerActor);
+            const raw = req.body?.ids;
+            const ids = (Array.isArray(raw) ? raw : raw ? [raw] : []).map(String).slice(0, 200);
+            await svc.markPrinted(ids, printerActor);
             res.redirect('/logistica/delivery/termica/pendientes');
         } catch (err) { next(err); }
     });

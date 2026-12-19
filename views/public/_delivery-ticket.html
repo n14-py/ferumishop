@@ -1,19 +1,21 @@
-<div class="tk">
-    <div class="tk-title">FERUMI DELIVERY</div>
-    <% if (t.reprint) { %><div class="tk-small">REIMPRESION · <%= t.number %></div><% } else { %><div class="tk-small"><%= t.number %></div><% } %>
-    <div class="tk-line"><b>Cliente:</b> <%= t.customer %></div>
-    <div class="tk-line"><b>WhatsApp:</b> <%= t.phone %></div>
-    <div class="tk-line"><b>Ciudad:</b> <%= t.city %></div>
-    <div class="tk-line"><b>Pedido:</b> <%= gs(t.productsAmount) %></div>
-    <div class="tk-line"><b>Delivery:</b> <%= gs(t.deliveryFee) %></div>
-    <div class="tk-total">TOTAL A COBRAR: <%= gs(t.total) %></div>
-    <div class="tk-line"><b>PAGADO:</b> <%= gs(t.paid) %></div>
-    <div class="tk-line"><b>PENDIENTE:</b> <%= gs(t.pending) %></div>
-    <% if (t.pending === 0) { %>
-        <div class="tk-flag">TODO PAGADO - NO COBRAR</div>
-    <% } else { %>
-        <div class="tk-flag">COBRAR AL ENTREGAR: <%= gs(t.pending) %></div>
-    <% } %>
-    <% if (t.notes) { %><div class="tk-line"><b>OBS:</b> <%= t.notes %></div><% } %>
-    <div class="tk-qr" data-qr="<%= t.qrUrl %>"></div>
+<div class="centrado">
+    <h2 class="tk-title">FERUMI DELIVERY</h2>
+    <% if (t.reprint) { %><p class="tk-small">REIMPRESION · <%= t.number %></p><% } else { %><p class="tk-small"><%= t.number %></p><% } %>
 </div>
+<div class="separador"></div>
+<div class="tk-line"><b>Cliente:</b> <%= t.customer %></div>
+<div class="tk-line"><b>WhatsApp:</b> <%= t.phone %></div>
+<div class="tk-line"><b>Ciudad:</b> <%= t.city %></div>
+<div class="tk-line"><b>Pedido:</b> <%= gs(t.productsAmount) %></div>
+<div class="tk-line"><b>Delivery:</b> <%= gs(t.deliveryFee) %></div>
+<div class="tk-total">TOTAL A COBRAR: <%= gs(t.total) %></div>
+<div class="tk-line"><b>PAGADO:</b> <%= gs(t.paid) %></div>
+<div class="tk-line"><b>PENDIENTE:</b> <%= gs(t.pending) %></div>
+<% if (t.pending === 0) { %>
+    <div class="tk-flag">TODO PAGADO - NO COBRAR</div>
+<% } else { %>
+    <div class="tk-flag">COBRAR AL ENTREGAR: <%= gs(t.pending) %></div>
+<% } %>
+<% if (t.notes) { %><div class="tk-line"><b>OBS:</b> <%= t.notes %></div><% } %>
+<div class="tk-qr" data-qr="<%= t.qrUrl %>"></div>
+<p class="tk-qr-hint">Escanear al entregar</p>

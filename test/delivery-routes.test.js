@@ -46,7 +46,9 @@ function roleHeader(role) {
 
 function request(method, url, { body, headers = {}, role = 'owner', sameOrigin = true } = {}) {
     return new Promise((resolve, reject) => {
-        const data = body ? new URLSearchParams(body).toString() : null;
+        const params = body ? new URLSearchParams() : null;
+        if (body) for (const [key, value] of Object.entries(body)) for (const v of [].concat(value)) params.append(key, v);
+        const data = body ? params.toString() : null;
         const req = http.request(base + url, {
             method,
             headers: {
@@ -227,65 +229,64 @@ test('las tarifas se configuran y se sugieren por la API de zonas', async () => 
     assert.equal(await mongoose.model('DeliveryZone').countDocuments({ city: 'X' }), 0);
 });
 
-test('la pantalla térmica de delivery lista, imprime en lote y evita duplicados', async () => {
+test('la térmica de delivery es pública, blanca, apila los tickets con QR y solo tiene el botón de liberar', async () => {
     await mongoose.model('DeliveryOrder').deleteMany({});
     await createViaForm();
     await createViaForm({ deliveryPaymentMode: 'todo_pagado', deliveryNotes: 'Dejar con el portero' });
 
-    const list = await request('GET', '/logistica/delivery/termica/pendientes');
+    const list = await request('GET', '/logistica/delivery/termica/pendientes', { role: null });
     assert.equal(list.status, 200);
-    assert.match(list.text, /IMPRIMIR TODOS \(2\)/);
-    assert.match(list.text, /FERUMI DELIVERY/);
+    assert.match(list.text, /background: #ffffff/);
+    assert.doesNotMatch(list.text, /\/admin\//);
+    assert.match(list.headers['x-robots-tag'], /noindex/);
+    assert.equal(list.headers['cache-control'], 'private, no-store');
+    assert.equal((list.text.match(/class="ticket"/g) || []).length, 2);
+    assert.equal((list.text.match(/class="tk-qr"/g) || []).length, 2);
+    assert.match(list.text, /data-qr="https?:\/\/[^"]+\/d\/[A-Za-z0-9_-]{22}"/);
+    assert.match(list.text, /qrcode\.min\.js/);
+    assert.match(list.text, /window\.print\(\)/);
     assert.match(list.text, /TODO PAGADO - NO COBRAR/);
     assert.match(list.text, /COBRAR AL ENTREGAR: 20\.000 Gs\./);
     assert.match(list.text, /OBS:<\/b> Dejar con el portero/);
-    assert.equal(list.headers['cache-control'], 'private, no-store');
+    assert.equal((list.text.match(/<button/g) || []).length, 1);
+    assert.match(list.text, /YA IMPRIMÍ - LIBERAR TODO/);
+    assert.equal((list.text.match(/name="ids"/g) || []).length, 2);
+    assert.ok(list.text.indexOf('class="zona-accion"') > list.text.lastIndexOf('class="ticket"'));
+    assert.match(list.text, /\.zona-accion \{ margin-top: 800px/);
 
-    const noOrigin = await request('POST', '/logistica/delivery/termica/imprimir', { sameOrigin: false, body: { all: '1' } });
+    const ids = [...list.text.matchAll(/name="ids" value="([a-f0-9]{24})"/g)].map((m) => m[1]);
+    const noOrigin = await request('POST', '/logistica/delivery/termica/liberar', { role: null, sameOrigin: false, body: { ids } });
     assert.equal(noOrigin.status, 403);
+    assert.equal((await mongoose.model('DeliveryOrder').countDocuments({ printState: 'printed' })), 0);
 
-    const printed = await request('POST', '/logistica/delivery/termica/imprimir', { body: { all: '1' } });
-    assert.equal(printed.status, 200);
-    assert.equal((printed.text.match(/class="tk-title"/g) || []).length, 2);
-    assert.equal((printed.text.match(/class="sep"/g) || []).length, 2);
-    const batch = printed.text.match(/lote\/([A-Za-z0-9_-]+)\/confirmar/)[1];
-    assert.match(printed.text, /https?:\/\/[^"]+\/d\/[A-Za-z0-9_-]{22}/);
+    await createViaForm({ deliveryNotes: 'Llegó después' });
+    const released = await request('POST', '/logistica/delivery/termica/liberar', { role: null, body: { ids } });
+    assert.equal(released.status, 302);
+    const again = await request('POST', '/logistica/delivery/termica/liberar', { role: null, body: { ids } });
+    assert.equal(again.status, 302);
+    const Order = mongoose.model('DeliveryOrder');
+    assert.equal(await Order.countDocuments({ printState: 'printed', printCount: 1 }), 2);
 
-    const second = await request('POST', '/logistica/delivery/termica/imprimir', { body: { all: '1' } });
-    assert.equal(second.status, 302);
-    assert.match(decodeURIComponent(second.headers.location), /Elegí|ya se estaban imprimiendo/);
-
-    const confirm = await request('POST', `/logistica/delivery/termica/lote/${batch}/confirmar`, { body: {} });
-    assert.equal(confirm.status, 302);
-    const empty = await request('GET', '/logistica/delivery/termica/pendientes');
+    const next = await request('GET', '/logistica/delivery/termica/pendientes', { role: null });
+    assert.equal((next.text.match(/class="ticket"/g) || []).length, 1);
+    assert.match(next.text, /Llegó después/);
+    const nextIds = [...next.text.matchAll(/name="ids" value="([a-f0-9]{24})"/g)].map((m) => m[1]);
+    await request('POST', '/logistica/delivery/termica/liberar', { role: null, body: { ids: nextIds } });
+    const empty = await request('GET', '/logistica/delivery/termica/pendientes', { role: null });
     assert.match(empty.text, /No hay tickets de delivery pendientes/);
+    assert.doesNotMatch(empty.text, /<button/);
 
-    const reprintFromPanel = await mongoose.model('DeliveryOrder').findOne();
+    const events = await mongoose.model('DeliveryEvent').find({ type: 'impresion_confirmada' });
+    assert.ok(events.length >= 2);
+    assert.equal(events[0].actor.kind, 'sistema');
+
+    const reprintFromPanel = await Order.findOne();
     const denied = await request('POST', `/admin/delivery/pedidos/${reprintFromPanel._id}/reimprimir`, { role: 'viewer', body: { reason: 'x' } });
     assert.equal(denied.status, 403);
     const reprint = await request('POST', `/admin/delivery/pedidos/${reprintFromPanel._id}/reimprimir`, { body: { reason: 'Papel arrugado' } });
     assert.equal(reprint.status, 302);
-    const again = await request('GET', '/logistica/delivery/termica/pendientes');
-    assert.match(again.text, /REIMPRESION/);
-});
-
-test('la pantalla térmica es pública (sin contraseña), blanca y sin enlaces al admin', async () => {
-    const anon = await request('GET', '/logistica/delivery/termica/pendientes', { role: null });
-    assert.equal(anon.status, 200);
-    assert.match(anon.text, /background: #ffffff/);
-    assert.doesNotMatch(anon.text, /\/admin\//);
-    assert.match(anon.headers['x-robots-tag'], /noindex/);
-    await createViaForm({ deliveryNotes: 'Pública' });
-    const anonPrint = await request('POST', '/logistica/delivery/termica/imprimir', { role: null, body: { all: '1' } });
-    assert.equal(anonPrint.status, 200);
-    assert.match(anonPrint.text, /FERUMI DELIVERY/);
-    const batch = anonPrint.text.match(/lote\/([A-Za-z0-9_-]+)\/confirmar/)[1];
-    const noOrigin = await request('POST', `/logistica/delivery/termica/lote/${batch}/confirmar`, { role: null, sameOrigin: false, body: {} });
-    assert.equal(noOrigin.status, 403);
-    const confirm = await request('POST', `/logistica/delivery/termica/lote/${batch}/confirmar`, { role: null, body: {} });
-    assert.equal(confirm.status, 302);
-    const events = await mongoose.model('DeliveryEvent').find({ type: 'impresion_confirmada' }).sort({ at: -1 }).limit(1);
-    assert.equal(events[0].actor.kind, 'sistema');
+    const reprinted = await request('GET', '/logistica/delivery/termica/pendientes', { role: null });
+    assert.match(reprinted.text, /REIMPRESION/);
 });
 
 test('la página del QR solo abre con el token y muestra los datos del pedido', async () => {
