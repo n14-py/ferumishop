@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title><%= title %> · Ferumi Delivery</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/delivery-admin.css">
+</head>
+<body class="dl">
+<div class="dl-shell">
+    <nav class="dl-nav" aria-label="Navegación de Delivery">
+        <div class="dl-brand">FERUMI <span>DELIVERY</span></div>
+        <a href="/admin/delivery" class="<%= section === 'panel' ? 'active' : '' %>"><i class="fa-solid fa-gauge-high fa-fw"></i> Panel y pedidos</a>
+        <% if (perms.print) { %><a href="/logistica/delivery/termica/pendientes" target="_blank" rel="noopener"><i class="fa-solid fa-print fa-fw"></i> Impresión térmica</a><% } %>
+        <a href="/admin/delivery/liquidaciones" class="<%= section === 'liquidaciones' ? 'active' : '' %>"><i class="fa-solid fa-hand-holding-dollar fa-fw"></i> Liquidaciones</a>
+        <% if (perms.config) { %><a href="/admin/delivery/configuracion" class="<%= section === 'configuracion' ? 'active' : '' %>"><i class="fa-solid fa-sliders fa-fw"></i> Configuración</a><% } %>
+        <span class="spacer"></span>
+        <a href="/admin/caja"><i class="fa-solid fa-cart-plus fa-fw"></i> Nueva venta (Caja)</a>
+        <a href="/admin/dashboard"><i class="fa-solid fa-arrow-left fa-fw"></i> Admin principal</a>
+    </nav>
+    <main class="dl-main">
+        <% if (locals.success) { %><div class="dl-flash ok" role="status"><%= success %></div><% } %>
+        <% if (locals.error) { %><div class="dl-flash err" role="alert"><%= error %></div><% } %>

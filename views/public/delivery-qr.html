@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="referrer" content="no-referrer">
+    <title><%= pageTitle %> · Ferumi Delivery</title>
+    <style>
+        body { margin: 0; background: #f6f7fb; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #1f2430; }
+        header { background: #d81b60; color: #fff; padding: 16px; text-align: center; font-weight: 800; letter-spacing: .5px; }
+        main { max-width: 520px; margin: 0 auto; padding: 14px; }
+        .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid #e8e9ef; }
+        h1 { font-size: 1.1rem; margin: 0 0 8px; }
+        .row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #f0f1f5; }
+        .row:last-child { border-bottom: 0; }
+        .k { color: #6b7280; }
+        .v { font-weight: 700; text-align: right; word-break: break-word; }
+        .big { font-size: 1.3rem; }
+        .pay { padding: 12px; border-radius: 12px; font-weight: 800; text-align: center; font-size: 1.05rem; }
+        .pay.ok { background: #dcfce7; color: #15803d; }
+        .pay.due { background: #fef3c7; color: #b45309; }
+        .btn { display: block; text-align: center; padding: 16px; border-radius: 14px; font-weight: 800; text-decoration: none; margin-bottom: 10px; font-size: 1.05rem; }
+        .map { background: #1a73e8; color: #fff; }
+        .wa { background: #25d366; color: #fff; }
+        .disabled { background: #e5e7eb; color: #6b7280; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #eef0f6; font-weight: 700; font-size: .8rem; }
+    </style>
+</head>
+<body>
+<header>FERUMI DELIVERY</header>
+<main>
+<% if (pedido.expired) { %>
+    <div class="card"><h1>Pedido finalizado</h1><p>Este pedido ya fue cerrado. Por seguridad, los datos del cliente dejaron de mostrarse.</p></div>
+<% } else { %>
+    <div class="card">
+        <h1><%= pedido.number %> <span class="badge"><%= statusLabels[pedido.status] %></span></h1>
+        <div class="row"><span class="k">Cliente</span><span class="v"><%= pedido.customer %></span></div>
+        <div class="row"><span class="k">WhatsApp</span><span class="v"><%= pedido.phone %></span></div>
+        <div class="row"><span class="k">Ciudad</span><span class="v"><%= pedido.city %></span></div>
+        <div class="row"><span class="k">Dirección</span><span class="v"><%= pedido.address || '—' %></span></div>
+        <% if (pedido.notes) { %><div class="row"><span class="k">Observaciones</span><span class="v"><%= pedido.notes %></span></div><% } %>
+    </div>
+
+    <% if (pedido.mapsUrl) { %><a class="btn map" href="<%= pedido.mapsUrl %>" rel="noopener noreferrer">Abrir en Google Maps</a>
+    <% } else { %><span class="btn disabled">Ubicación pendiente de geolocalización</span><% } %>
+    <% if (pedido.waUrl) { %><a class="btn wa" href="<%= pedido.waUrl %>" rel="noopener noreferrer">Contactar por WhatsApp</a><% } %>
+
+    <div class="card">
+        <h1>Productos</h1>
+        <% pedido.items.forEach((i) => { %>
+        <div class="row"><span class="v" style="text-align:left"><%= i.quantity %> × <%= i.name %><%= i.variantName ? ' (' + i.variantName + ')' : '' %></span></div>
+        <% }) %>
+    </div>
+
+    <div class="card">
+        <h1>Montos</h1>
+        <div class="row"><span class="k">Productos</span><span class="v"><%= gs(pedido.productsAmount) %></span></div>
+        <div class="row"><span class="k">Delivery</span><span class="v"><%= gs(pedido.deliveryFee) %></span></div>
+        <div class="row"><span class="k">Total</span><span class="v big"><%= gs(pedido.total) %></span></div>
+        <div class="row"><span class="k">Pagado</span><span class="v"><%= gs(pedido.received) %></span></div>
+        <div class="row"><span class="k">Pendiente</span><span class="v"><%= gs(pedido.pending) %></span></div>
+        <% if (pedido.pending === 0) { %>
+            <div class="pay ok">TODO PAGADO · NO COBRAR</div>
+        <% } else { %>
+            <div class="pay due">COBRAR <%= gs(pedido.pending) %></div>
+        <% } %>
+    </div>
+<% } %>
+</main>
+</body>
+</html>

@@ -437,6 +437,16 @@
                 <div id="ventaModalScroll">
                 <div class="modal-body p-4">
                     <div id="ventaStepPick">
+                        <div class="mb-3" id="deliveryModeBox">
+                            <label class="form-label fw-bold text-dark">Modalidad de la venta</label>
+                            <div class="btn-group w-100" role="group" aria-label="Modalidad de la venta">
+                                <input type="radio" class="btn-check" id="saleModeNormal" name="saleModeUi" form="saleModeNoForm" autocomplete="off" checked>
+                                <label class="btn btn-outline-success fw-bold" for="saleModeNormal">Venta normal</label>
+                                <input type="radio" class="btn-check" id="saleModeDelivery" name="saleModeUi" form="saleModeNoForm" autocomplete="off">
+                                <label class="btn btn-outline-danger fw-bold" for="saleModeDelivery"><i class="fas fa-motorcycle me-1"></i> Venta con delivery</label>
+                            </div>
+                            <div class="small text-muted mt-1 d-none" id="deliveryModeHint">El pedido se envía a Delivery. El stock se descuenta al confirmar la entrega y solo se suma a ingresos lo realmente recibido.</div>
+                        </div>
                         <div class="mb-3 border-bottom pb-3">
                             <label class="form-label fw-bold" style="color: #d81b60;">
                                 <i class="fas fa-motorcycle"></i> Datos para Delivery (Opcional)
@@ -445,6 +455,16 @@
                             <input type="text" name="customerPhone" class="form-control mb-2" placeholder="WhatsApp">
                             <input type="text" name="locationCoords" class="form-control" placeholder="Coordenadas">
                             <small class="text-muted">Pegar las coordenadas de Google Maps aquí para generar el QR.</small>
+                        </div>
+
+                        <div class="mb-3 border-bottom pb-3 d-none" id="deliveryFieldsTop">
+                            <label class="form-label fw-bold" style="color: #d81b60;"><i class="fas fa-map-marker-alt"></i> Destino del delivery</label>
+                            <input type="hidden" name="deliveryIdempotencyKey" id="deliveryIdemKey" value="" disabled>
+                            <input type="hidden" name="deliveryZoneId" id="deliveryZoneId" value="" disabled>
+                            <select class="form-select mb-2" id="deliveryZoneSelect" aria-label="Zona de delivery"><option value="">Zona o tarifa (opcional)</option></select>
+                            <input type="text" name="deliveryCity" id="deliveryCity" class="form-control mb-2" placeholder="Ciudad" maxlength="80" disabled>
+                            <input type="text" name="deliveryAddress" id="deliveryAddress" class="form-control mb-2" placeholder="Dirección" maxlength="300" disabled>
+                            <small class="text-muted">La ubicación va en el campo "Coordenadas" de arriba: coordenadas o enlace de Google Maps. Si no se puede leer, el pedido queda pendiente de geolocalización.</small>
                         </div>
 
                         <div class="mb-3 product-search-container">
@@ -483,11 +503,40 @@
                                 <div class="fw-bold text-success fs-5" id="ventaTotalLabel">Gs. 0</div>
                             </div>
                         </div>
+                        <div id="deliveryFieldsPay" class="d-none mt-3 border-top pt-3">
+                            <label class="form-label fw-bold" style="color: #d81b60;"><i class="fas fa-coins"></i> Importes y pago</label>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6"><label class="small text-muted fw-bold">Productos</label><input type="text" id="deliveryProductsAmount" class="form-control" readonly aria-label="Monto de los productos"></div>
+                                <div class="col-6"><label class="small text-muted fw-bold">Costo del delivery</label><input type="number" min="0" step="1" name="deliveryFee" id="deliveryFee" class="form-control" placeholder="0" disabled></div>
+                            </div>
+                            <div class="venta-total-bar mb-2"><div class="small text-muted fw-bold text-uppercase">Total a cobrar</div><div class="fw-bold text-success fs-5" id="deliveryTotalLabel">Gs. 0</div></div>
+                            <label class="small text-muted fw-bold" for="deliveryPaymentMode">Modalidad de pago</label>
+                            <select name="deliveryPaymentMode" id="deliveryPaymentMode" class="form-select mb-2" disabled>
+                                <option value="todo_pendiente">Todo pendiente (cobra al recibir)</option>
+                                <option value="todo_pagado">Todo pagado</option>
+                                <option value="productos_pagados">Productos pagados, delivery pendiente</option>
+                                <option value="delivery_pagado">Delivery pagado, productos pendientes</option>
+                            </select>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6"><label class="small text-muted fw-bold">Recibido por productos</label><input type="number" min="0" step="1" name="paidProducts" id="deliveryPaidProducts" class="form-control" disabled></div>
+                                <div class="col-6"><label class="small text-muted fw-bold">Recibido por delivery</label><input type="number" min="0" step="1" name="paidDelivery" id="deliveryPaidDelivery" class="form-control" disabled></div>
+                            </div>
+                            <div class="mb-2" id="deliveryMethodBox">
+                                <label class="small text-muted fw-bold" for="deliveryPaymentMethod">Método del dinero recibido</label>
+                                <select name="paymentMethod" id="deliveryPaymentMethod" class="form-select" disabled>
+                                    <option value="transferencia">Transferencia</option>
+                                    <option value="efectivo">Efectivo</option>
+                                </select>
+                            </div>
+                            <div class="delivery-note border rounded-3 bg-light p-2 small mb-2" id="deliveryPendingBox"></div>
+                            <textarea name="deliveryNotes" id="deliveryNotes" class="form-control" rows="2" maxlength="500" placeholder="Observaciones del pedido" disabled></textarea>
+                        </div>
                     </div>
 
                     <div id="ventaStepConfirm" class="d-none">
                         <p class="text-muted mb-3">Revisá lo que se va a cobrar antes de guardar.</p>
                         <div id="ventaConfirmList"></div>
+                        <div id="deliveryConfirmSummary" class="delivery-note border border-warning rounded-3 bg-warning-subtle p-2 small mt-3 mb-0 d-none"></div>
                         <div class="venta-total-bar mt-3">
                             <div>
                                 <div class="small text-muted fw-bold text-uppercase">Total a cobrar</div>
@@ -908,6 +957,7 @@
     });
 </script>
 
+<script src="/js/delivery-sale.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {

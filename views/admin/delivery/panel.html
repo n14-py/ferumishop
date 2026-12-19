@@ -1,0 +1,67 @@
+<%- include('./_head.html', { title: 'Panel' }) %>
+<h1>Panel de Delivery</h1>
+<p class="dl-sub">Pedidos, dinero pendiente y estado de la operación. La caja clásica no se modifica: solo recibe lo efectivamente cobrado.</p>
+
+<div class="dl-cards">
+    <div class="dl-card"><div class="k">Pendientes</div><div class="v"><%= stats.counts.pendiente || 0 %></div></div>
+    <div class="dl-card"><div class="k">Asignados</div><div class="v"><%= stats.counts.asignado || 0 %></div></div>
+    <div class="dl-card"><div class="k">En camino</div><div class="v"><%= (stats.counts.en_camino || 0) + (stats.counts.llego || 0) %></div></div>
+    <div class="dl-card ok"><div class="k">Entregados</div><div class="v"><%= stats.counts.entregado || 0 %></div></div>
+    <div class="dl-card"><div class="k">No entregados</div><div class="v"><%= stats.counts.no_entregado || 0 %></div></div>
+    <div class="dl-card"><div class="k">Repartidores activos</div><div class="v"><%= stats.activeDrivers %></div></div>
+</div>
+<div class="dl-cards">
+    <div class="dl-card warn"><div class="k">Pendiente de cobro</div><div class="v small"><%= gs(stats.pendingProducts + stats.pendingDelivery) %></div></div>
+    <div class="dl-card"><div class="k">Cobrado · productos</div><div class="v small"><%= gs(stats.received.productos) %></div></div>
+    <div class="dl-card"><div class="k">Cobrado · delivery</div><div class="v small"><%= gs(stats.received.delivery) %></div></div>
+    <div class="dl-card"><div class="k">Efectivo / Transferencia</div><div class="v small"><%= gs(stats.received.efectivo) %> / <%= gs(stats.received.transferencia) %></div></div>
+    <div class="dl-card warn"><div class="k">Efectivo en manos de repartidores</div><div class="v small"><%= gs(stats.heldByDrivers) %></div></div>
+    <div class="dl-card ok"><div class="k">Liquidado a repartidores</div><div class="v small"><%= gs(stats.settledEarnings) %></div></div>
+</div>
+<% if (stats.pendingSettlements) { %>
+<div class="dl-note" style="margin-bottom:14px"><a href="/admin/delivery/liquidaciones"><strong><%= stats.pendingSettlements %></strong> liquidación(es) esperando aprobación</a>.</div>
+<% } %>
+
+<form class="dl-panel" method="GET" action="/admin/delivery">
+    <h2>Pedidos</h2>
+    <div class="dl-filters">
+        <div><label for="f-desde">Desde</label><input id="f-desde" type="date" name="desde" value="<%= filters.from %>"></div>
+        <div><label for="f-hasta">Hasta</label><input id="f-hasta" type="date" name="hasta" value="<%= filters.to %>"></div>
+        <div><label for="f-estado">Estado</label>
+            <select id="f-estado" name="estado"><option value="">Todos</option>
+                <% statuses.forEach((s) => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= statusLabels[s] %></option><% }) %>
+            </select></div>
+        <div><label for="f-ciudad">Ciudad</label>
+            <select id="f-ciudad" name="ciudad"><option value="">Todas</option>
+                <% cities.forEach((c) => { %><option value="<%= c %>" <%= filters.city === c ? 'selected' : '' %>><%= c %></option><% }) %>
+            </select></div>
+        <div><label for="f-rep">Repartidor</label>
+            <select id="f-rep" name="repartidor"><option value="">Todos</option><option value="none" <%= filters.driverId === 'none' ? 'selected' : '' %>>Sin asignar</option>
+                <% drivers.forEach((d) => { %><option value="<%= d._id %>" <%= filters.driverId === String(d._id) ? 'selected' : '' %>><%= d.name %></option><% }) %>
+            </select></div>
+        <div><label for="f-pago">Pago</label>
+            <select id="f-pago" name="pago"><option value="">Todos</option>
+                <option value="pagado" <%= filters.payment === 'pagado' ? 'selected' : '' %>>Pagado</option>
+                <option value="parcial" <%= filters.payment === 'parcial' ? 'selected' : '' %>>Parcial</option>
+                <option value="pendiente" <%= filters.payment === 'pendiente' ? 'selected' : '' %>>Pendiente</option>
+            </select></div>
+        <div><button class="dl-btn block" type="submit"><i class="fa-solid fa-filter"></i> Filtrar</button></div>
+    </div>
+</form>
+
+<div class="dl-rows">
+    <% if (!orders.length) { %>
+        <div class="dl-panel">No hay pedidos de delivery con esos filtros. Los pedidos se cargan desde <a href="/admin/caja">Caja → Cargar Venta → Venta con delivery</a>.</div>
+    <% } %>
+    <% orders.forEach((o) => { const st = money.paymentState(o); const pend = money.pendingOf(o); %>
+    <a class="dl-row" href="/admin/delivery/pedidos/<%= o._id %>">
+        <div><div class="num"><%= o.number %></div><div class="meta"><%= fmt(o.createdAt) %></div></div>
+        <div><strong><%= o.customerName %></strong><div class="meta"><%= o.city %><%= o.geoStatus !== 'valid' ? ' · sin geolocalizar' : '' %></div></div>
+        <div><span class="dl-badge <%= o.logisticsStatus %>"><%= statusLabels[o.logisticsStatus] %></span></div>
+        <div><span class="dl-badge <%= st %>"><%= paymentLabel[st] %></span><% if (pend.total > 0) { %><div class="meta">Falta <%= gs(pend.total) %></div><% } %></div>
+        <div><strong><%= gs(o.totalAmount) %></strong><div class="meta"><%= driverNames[String(o.driverId)] || 'Sin repartidor' %></div></div>
+        <div class="meta"><%= o.stockState === 'deducted' ? 'Stock descontado' : 'Stock sin descontar' %><br><%= o.printState === 'printed' ? 'Impreso' : 'Sin imprimir' %></div>
+    </a>
+    <% }) %>
+</div>
+<%- include('./_foot.html') %>

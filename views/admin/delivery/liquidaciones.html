@@ -1,0 +1,39 @@
+<%- include('./_head.html', { title: 'Liquidaciones' }) %>
+<h1>Liquidaciones de repartidores</h1>
+<p class="dl-sub">Una liquidación pendiente <strong>no afecta la caja</strong>. Al aprobarla se registra un único egreso por la remuneración del repartidor. Los cobros ya figuran como ingreso desde que se recibieron.</p>
+
+<% if (!settlements.length) { %><div class="dl-panel">Todavía no hay liquidaciones solicitadas.</div><% } %>
+<div class="dl-rows">
+<% settlements.forEach((s) => { const expected = Math.max(0, s.cashHeldAmount - s.earningsAmount); %>
+    <div class="dl-panel">
+        <h2><%= s.number %> · <%= driverNames[String(s.driverId)] || 'Repartidor' %>
+            <span class="dl-badge <%= s.status === 'aprobada' ? 'pagado' : s.status === 'rechazada' ? 'cancelado' : 'pendiente' %>"><%= s.status %></span></h2>
+        <dl class="dl-kv">
+            <dt>Solicitada</dt><dd><%= fmt(s.requestedAt) %></dd>
+            <dt>Entregas incluidas</dt><dd><%= s.orderIds.length %> · cobros en efectivo: <%= s.paymentIds.length %></dd>
+            <dt>Ganancia del repartidor</dt><dd><%= gs(s.earningsAmount) %> <small>(egreso al aprobar)</small></dd>
+            <dt>Efectivo en su poder</dt><dd><%= gs(s.cashHeldAmount) %></dd>
+            <dt>Debería transferir</dt><dd><%= gs(expected) %></dd>
+            <dt>Declaró transferir</dt><dd><%= gs(s.declaredTransferAmount) %> · <%= s.transferMethod || '—' %><%= s.transferDate ? ' · ' + fmt(s.transferDate) : '' %>
+                <% if (s.declaredTransferAmount !== expected) { %><span class="dl-badge parcial">Diferencia <%= gs(Math.abs(s.declaredTransferAmount - expected)) %></span><% } %></dd>
+            <% if (s.receiptUrl) { %><dt>Comprobante</dt><dd><a href="<%= s.receiptUrl %>" target="_blank" rel="noopener noreferrer">Ver</a></dd><% } %>
+            <% if (s.note) { %><dt>Observación</dt><dd><%= s.note %></dd><% } %>
+            <% if (s.decidedBy) { %><dt>Resolución</dt><dd><%= s.decidedBy.name %> · <%= fmt(s.decidedAt) %><%= s.decisionNote ? ' · ' + s.decisionNote : '' %></dd><% } %>
+            <% if (s.expenseTransactionId) { %><dt>Egreso en caja</dt><dd>Mov. <%= String(s.expenseTransactionId).slice(-6) %></dd><% } %>
+        </dl>
+        <% if (s.status === 'pendiente' && perms.settlements) { %>
+        <div class="dl-grid2" style="margin-top:12px">
+            <form class="dl-form" method="POST" action="/admin/delivery/liquidaciones/<%= s._id %>/aprobar" onsubmit="return confirm('Se registrará un egreso de <%= gs(s.earningsAmount) %> en la caja. ¿Aprobar?')">
+                <input type="text" name="note" maxlength="300" placeholder="Nota (opcional)">
+                <button class="dl-btn ok" type="submit">Aprobar y registrar egreso</button>
+            </form>
+            <form class="dl-form" method="POST" action="/admin/delivery/liquidaciones/<%= s._id %>/rechazar">
+                <input type="text" name="note" maxlength="300" placeholder="Motivo del rechazo (obligatorio)" required>
+                <button class="dl-btn danger" type="submit">Rechazar</button>
+            </form>
+        </div>
+        <% } %>
+    </div>
+<% }) %>
+</div>
+<%- include('./_foot.html') %>

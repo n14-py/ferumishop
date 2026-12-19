@@ -4,4 +4,6 @@ Disallow: /admin
 Disallow: /api/
 Disallow: /asociada
 Disallow: /logistica
+Disallow: /d/
+Disallow: /reparto
 Sitemap: https://www.ferumi.shop/sitemap.xml

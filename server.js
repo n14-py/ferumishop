@@ -2865,6 +2865,11 @@ app.post('/admin/caja/venta', requireAdmin, async (req, res, next) => {
 // Eliminar Transacción
 app.post('/admin/caja/delete/:id', requireAdmin, async (req, res, next) => {
     try {
+        const deliveryLink = await require('./lib/delivery/guard').transactionLink(req.params.id);
+        if (deliveryLink) {
+            req.session.error = deliveryLink.message;
+            return res.redirect('/admin/caja');
+        }
         await Transaction.findByIdAndDelete(req.params.id);
         req.session.success = 'Registro eliminado de la caja.';
         res.redirect('/admin/caja');
@@ -3105,6 +3110,8 @@ require('./routes/whatsapp')(app, {
 });
 
 require('./routes/drop001')(app, { requireAdmin, upload });
+
+require('./routes/delivery')(app, { Product, Transaction });
 
 // Manejador de error 404 (Página no encontrada)
 app.use((req, res, next) => {

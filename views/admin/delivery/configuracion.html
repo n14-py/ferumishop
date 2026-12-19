@@ -1,0 +1,65 @@
+<%- include('./_head.html', { title: 'Configuración' }) %>
+<h1>Configuración de Delivery</h1>
+<p class="dl-sub">Tarifas por ciudad o zona y cuánto de cada delivery corresponde al repartidor.</p>
+
+<div class="dl-panel">
+    <h2>Ganancia del repartidor por entrega</h2>
+    <form class="dl-form" method="POST" action="/admin/delivery/configuracion/ajustes">
+        <div class="two">
+            <select name="driverShareMode" aria-label="Tipo de ganancia">
+                <option value="percent" <%= settings.driverShareMode === 'percent' ? 'selected' : '' %>>Porcentaje del delivery cobrado</option>
+                <option value="fixed" <%= settings.driverShareMode === 'fixed' ? 'selected' : '' %>>Monto fijo por entrega (Gs.)</option>
+            </select>
+            <input type="number" name="driverShareValue" min="0" step="1" value="<%= settings.driverShareValue %>" required aria-label="Valor">
+        </div>
+        <p class="dl-sub" style="margin:0">El resto del delivery queda para Ferumi. Una tarifa con ganancia propia (abajo) tiene prioridad. Se aplica a las entregas que se confirmen desde ahora.</p>
+        <button class="dl-btn" type="submit">Guardar</button>
+    </form>
+</div>
+
+<div class="dl-panel">
+    <h2>Nueva tarifa</h2>
+    <form class="dl-form" method="POST" action="/admin/delivery/configuracion/zonas">
+        <div class="two">
+            <input type="text" name="city" maxlength="80" placeholder="Ciudad (ej. Capiatá)" required>
+            <input type="text" name="area" maxlength="80" placeholder="Barrio o zona (opcional)">
+        </div>
+        <div class="two">
+            <input type="number" name="price" min="0" step="1" placeholder="Precio al cliente (Gs.)" required>
+            <input type="number" name="driverPay" min="0" step="1" placeholder="Ganancia del repartidor (Gs., opcional)">
+        </div>
+        <label style="font-size:.9rem"><input type="checkbox" name="special" style="width:auto"> Precio especial</label>
+        <input type="text" name="notes" maxlength="200" placeholder="Notas (opcional)">
+        <button class="dl-btn" type="submit">Agregar tarifa</button>
+    </form>
+</div>
+
+<div class="dl-panel">
+    <h2>Tarifas</h2>
+    <% if (!zones.length) { %><p class="dl-sub">Todavía no cargaste tarifas. Mientras tanto, el costo se escribe a mano al registrar la venta.</p><% } %>
+    <div class="dl-rows">
+    <% zones.forEach((z) => { %>
+        <div class="dl-row" style="grid-template-columns: 1fr auto">
+            <form class="dl-form" method="POST" action="/admin/delivery/configuracion/zonas">
+                <input type="hidden" name="id" value="<%= z._id %>">
+                <div class="two">
+                    <input type="text" name="city" value="<%= z.city %>" maxlength="80" required aria-label="Ciudad">
+                    <input type="text" name="area" value="<%= z.area %>" maxlength="80" aria-label="Zona">
+                </div>
+                <div class="two">
+                    <input type="number" name="price" value="<%= z.price %>" min="0" required aria-label="Precio">
+                    <input type="number" name="driverPay" value="<%= z.driverPay == null ? '' : z.driverPay %>" min="0" placeholder="Repartidor" aria-label="Ganancia repartidor">
+                </div>
+                <label style="font-size:.9rem"><input type="checkbox" name="special" style="width:auto" <%= z.special ? 'checked' : '' %>> Precio especial</label>
+                <input type="hidden" name="notes" value="<%= z.notes %>">
+                <button class="dl-btn ghost" type="submit">Guardar cambios</button>
+            </form>
+            <form method="POST" action="/admin/delivery/configuracion/zonas/<%= z._id %>/estado">
+                <span class="dl-badge <%= z.active ? 'pagado' : 'cancelado' %>"><%= z.active ? 'Activa' : 'Inactiva' %></span>
+                <button class="dl-btn ghost" type="submit"><%= z.active ? 'Desactivar' : 'Activar' %></button>
+            </form>
+        </div>
+    <% }) %>
+    </div>
+</div>
+<%- include('./_foot.html') %>
