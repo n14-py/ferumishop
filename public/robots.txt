@@ -6,5 +6,4 @@ Disallow: /asociada
 Disallow: /logistica
 Disallow: /d/
 Disallow: /reparto
-Disallow: /logistica/
 Sitemap: https://www.ferumi.shop/sitemap.xml
