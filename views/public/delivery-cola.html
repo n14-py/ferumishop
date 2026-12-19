@@ -19,13 +19,14 @@
         .tk-flag { font-weight: bold; font-size: 15px; border: 2px solid #000; text-align: center; margin: 8px 0; padding: 4px 0; }
         .tk-qr { display: flex; justify-content: center; margin-top: 15px; }
         .tk-qr-hint { text-align: center; font-size: 11px; font-weight: bold; margin: 5px 0 0; }
-        .zona-accion { margin-top: 800px; padding-bottom: 50px; text-align: center; }
-        .btn-liberar { padding: 20px 40px; font-size: 20px; font-weight: bold; background-color: #25D366; color: #fff; border: none; border-radius: 10px; cursor: pointer; font-family: inherit; box-shadow: 0 5px 15px rgba(37, 211, 102, 0.4); }
+        .zona-accion { width: 384px; margin: 0; padding: 0; text-align: center; }
+        .zona-accion form { margin: 0; }
+        .btn-liberar { display: block; width: 100%; padding: 14px 0; margin: 0; background: #fff; color: #000; border: 0; border-top: 2px dashed #000; border-radius: 0; box-shadow: none; font-family: monospace; font-size: 16px; font-weight: bold; letter-spacing: 2px; white-space: nowrap; overflow: hidden; cursor: pointer; }
         .vacia { text-align: center; margin-top: 100px; font-family: sans-serif; padding: 40px; }
         @media print {
             body { background: #fff; padding: 0; margin: 0; }
             .ticket { width: 100%; margin: 0; padding: 0; }
-            .zona-accion { display: none !important; }
+            .zona-accion { width: 100%; }
         }
     </style>
 </head>
@@ -46,7 +47,7 @@
     <div class="zona-accion">
         <form method="POST" action="/logistica/delivery/termica/liberar">
             <% tickets.forEach((t) => { %><input type="hidden" name="ids" value="<%= t.id %>"><% }) %>
-            <button type="submit" class="btn-liberar">✅ YA IMPRIMÍ - LIBERAR TODO</button>
+            <button type="submit" class="btn-liberar" title="Ya imprimí - liberar todo" aria-label="Ya imprimí - liberar todo">- - - - - - - - - - - - - - - -</button>
         </form>
     </div>
 

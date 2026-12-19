@@ -178,10 +178,10 @@ module.exports = function registerDelivery(app, deps) {
                 method: body.paymentMethod,
                 idempotencyKey: body.deliveryIdempotencyKey
             }, actorFromUser(req.user));
-            req.session.deliverySuccess = duplicate
-                ? `El pedido ${order.number} ya estaba registrado. No se duplicó.`
-                : `Pedido ${order.number} registrado. El stock se descuenta al confirmar la entrega.`;
-            return res.redirect(`/admin/delivery/pedidos/${order._id}`);
+            req.session.success = duplicate
+                ? `El pedido de delivery ${order.number} ya estaba registrado. No se duplicó.`
+                : `Delivery ${order.number} registrado. Ya podés cargar el siguiente. El stock se descuenta al confirmar la entrega.`;
+            return res.redirect('/admin/caja');
         } catch (err) {
             const known = err instanceof DeliveryError;
             if (!known) console.error('[delivery] crear pedido', err);
