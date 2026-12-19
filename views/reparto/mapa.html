@@ -1,0 +1,22 @@
+<%- include('./_head.html', { title: 'Mapa', bodyClass: 'rp-map', mapAssets: true }) %>
+<main class="rp-main">
+    <div class="rp-mapwrap" id="rpMapWrap">
+        <div class="rp-seg" role="tablist" aria-label="Vista">
+            <button type="button" class="on" data-view="map" role="tab">Mapa</button>
+            <button type="button" data-view="list" role="tab">Lista</button>
+        </div>
+        <div id="rpMap" aria-label="Mapa de entregas"></div>
+        <div class="rp-mapbar"><div class="rp-pill rp-hide" id="rpSummary"></div></div>
+        <button class="rp-fab" type="button" id="rpLocate" aria-label="Recalcular desde mi ubicación"><i class="fa-solid fa-crosshairs"></i></button>
+        <div class="rp-maplist" id="rpList"></div>
+        <div class="rp-card-pop" id="rpPop" role="dialog" aria-live="polite"></div>
+    </div>
+</main>
+<%- include('./_foot.html', { nav: 'mapa' }) %>
+<script>
+    window.REPARTO = { token: <%- JSON.stringify(mapboxToken || '') %>, configured: <%= mapboxConfigured ? 'true' : 'false' %> };
+</script>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
+<script src="/js/reparto-map.js" defer></script>
+</body>
+</html>

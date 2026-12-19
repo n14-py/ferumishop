@@ -1,0 +1,143 @@
+<%- include('./_head.html', { title: order.number }) %>
+<% const stepIndex = { asignado: 1, en_camino: 2, llego: 3, entregado: 4 }[order.status] || 0; %>
+<main class="rp-main">
+    <a href="/reparto/pedidos" style="text-decoration:none;font-weight:700;display:inline-block;margin-bottom:8px"><i class="fa-solid fa-chevron-left"></i> Mis pedidos</a>
+    <% if (flash) { %><div class="rp-flash <%= flash.type %>" role="status"><%= flash.message %></div><% } %>
+
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <% if (order.seq) { %><div class="rp-seq"><%= order.seq %></div><% } %>
+        <div style="min-width:0">
+            <h1 class="rp-title" style="margin:0"><%= order.customer %></h1>
+            <div class="rp-sub" style="margin:0"><%= order.number %> · <span class="rp-chip <%= order.status %>"><%= order.statusLabel %></span></div>
+        </div>
+    </div>
+    <% if (active) { %><div class="rp-steps" aria-hidden="true"><% for (let i = 1; i <= 4; i += 1) { %><span class="<%= i <= stepIndex ? 'on' : '' %>"></span><% } %></div><% } %>
+
+    <section class="rp-card">
+        <div class="rp-collect <%= order.pending > 0 ? '' : 'paid' %>" style="margin-top:0">
+            <% if (order.pending > 0) { %><span>COBRAR AL ENTREGAR</span><strong><%= gs(order.pending) %></strong>
+            <small>Productos <%= gs(order.pendingProducts) %> · Delivery <%= gs(order.pendingDelivery) %></small>
+            <% } else { %><strong style="font-size:1.1rem">TODO PAGADO · NO COBRAR</strong><% } %>
+        </div>
+        <div class="rp-money">
+            <div><div class="k">Productos</div><div class="v"><%= gs(order.productsAmount) %></div></div>
+            <div><div class="k">Delivery</div><div class="v"><%= gs(order.deliveryFee) %></div></div>
+            <div><div class="k">Total</div><div class="v"><%= gs(order.total) %></div></div>
+            <div><div class="k">Pago</div><div class="v"><span class="rp-chip <%= order.paymentState %>"><%= { pagado: 'Pagado', parcial: 'Parcial', pendiente: 'Pendiente' }[order.paymentState] %></span></div></div>
+        </div>
+    </section>
+
+    <% if (active || order.status === 'no_entregado') { %>
+    <section class="rp-card">
+        <h2>Acciones</h2>
+        <% if (order.status === 'asignado') { %>
+            <form method="POST" action="/reparto/pedidos/<%= order.id %>/estado"><input type="hidden" name="action" value="en_camino">
+                <button class="rp-btn" type="submit"><i class="fa-solid fa-motorcycle"></i> SALIR HACIA EL CLIENTE</button></form>
+        <% } %>
+        <% if (order.status === 'asignado' || order.status === 'en_camino') { %>
+            <% if (order.waOnTheWay) { %><a class="rp-btn wa" target="_blank" rel="noopener" href="<%= order.waOnTheWay %>"><i class="fa-brands fa-whatsapp"></i> AVISAR AL CLIENTE</a><% } %>
+            <% if (order.status === 'en_camino') { %>
+                <% if (order.waArrived) { %><a class="rp-btn wa" target="_blank" rel="noopener" href="<%= order.waArrived %>" id="btnArrivedWa"><i class="fa-brands fa-whatsapp"></i> YA LLEGUÉ</a><% } %>
+                <form method="POST" action="/reparto/pedidos/<%= order.id %>/estado" id="arriveForm"><input type="hidden" name="action" value="llego">
+                    <button class="rp-btn" type="submit" id="btnArrivedConfirm"><i class="fa-solid fa-location-dot"></i> CONFIRMAR QUE LLEGUÉ</button></form>
+            <% } %>
+        <% } %>
+        <% if (order.status === 'llego' && order.waArrived) { %>
+            <a class="rp-btn wa" target="_blank" rel="noopener" href="<%= order.waArrived %>"><i class="fa-brands fa-whatsapp"></i> Avisar de nuevo que llegué</a>
+        <% } %>
+        <% if (canDeliver) { %>
+            <button class="rp-btn ok" type="button" id="btnDeliver"><i class="fa-solid fa-circle-check"></i> CONFIRMAR ENTREGA</button>
+        <% } %>
+        <% if (active) { %>
+            <button class="rp-btn danger sm" type="button" id="btnFail"><i class="fa-solid fa-ban"></i> No pude entregar</button>
+        <% } %>
+        <% if (order.status === 'no_entregado') { %><div class="rp-note" style="margin-top:12px">Marcado como no entregado<%= order.driverNote ? ': ' + order.driverNote : '' %>. Si lograste entregarlo, confirmá la entrega.</div><% } %>
+    </section>
+    <% } %>
+
+    <% if (order.status === 'entregado') { %>
+    <section class="rp-card">
+        <div class="rp-note ok" style="margin:0">Entrega confirmada <%= order.deliveredAt ? fmt(order.deliveredAt) : '' %>.<%= order.earning != null ? ' Tu ganancia: ' + gs(order.earning) + '.' : '' %></div>
+    </section>
+    <% } %>
+
+    <section class="rp-card">
+        <h2>Cliente y destino</h2>
+        <dl class="rp-kv">
+            <dt>WhatsApp</dt><dd><%= order.phone %></dd>
+            <dt>Ciudad</dt><dd><%= order.city || '—' %></dd>
+            <dt>Dirección</dt><dd><%= order.address || '—' %></dd>
+            <dt>Obs.</dt><dd><%= order.notes || '—' %></dd>
+        </dl>
+        <div class="rp-row2">
+            <% if (order.waChat) { %><a class="rp-btn wa sm" target="_blank" rel="noopener" href="<%= order.waChat %>"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a><% } %>
+            <% if (order.tel) { %><a class="rp-btn ghost sm" href="tel:<%= order.tel %>"><i class="fa-solid fa-phone"></i> Llamar</a><% } %>
+            <% if (order.navUrl) { %><a class="rp-btn sm" target="_blank" rel="noopener" href="<%= order.navUrl %>"><i class="fa-solid fa-diamond-turn-right"></i> Navegar</a>
+            <a class="rp-btn ghost sm" target="_blank" rel="noopener" href="<%= order.wazeUrl %>"><i class="fa-brands fa-waze"></i> Waze</a><% } %>
+        </div>
+        <% if (!order.geoOk && active) { %>
+        <div class="rp-note" style="margin-top:14px"><i class="fa-solid fa-location-crosshairs"></i> Este pedido todavía no tiene ubicación válida<%= order.locationRaw ? ' (“' + order.locationRaw + '”)' : '' %>. Pegá un enlace largo de Google Maps o las coordenadas para corregirla.</div>
+        <form class="rp-form" method="POST" action="/reparto/pedidos/<%= order.id %>/ubicacion">
+            <input name="location" type="text" placeholder="-25.2866, -57.6470 o enlace de Google Maps" required maxlength="500">
+            <button class="rp-btn ghost sm" type="submit"><i class="fa-solid fa-floppy-disk"></i> Guardar ubicación</button>
+        </form>
+        <% } %>
+    </section>
+
+    <section class="rp-card">
+        <h2>Productos</h2>
+        <ul class="rp-items">
+            <% order.items.forEach((i) => { %><li><%= i.quantity %> × <%= i.name %><%= i.variantName ? ' (' + i.variantName + ')' : '' %></li><% }) %>
+        </ul>
+    </section>
+</main>
+
+<% if (canDeliver) { %>
+<div class="rp-sheet-back" id="deliverSheet" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <div class="rp-sheet">
+        <h3 id="delTitle">Confirmar entrega</h3>
+        <p class="rp-sub">Confirmá que entregaste el pedido de <strong><%= order.customer %></strong> e indicá el dinero que recibiste.</p>
+        <form class="rp-form" method="POST" action="/reparto/pedidos/<%= order.id %>/entregar" id="deliverForm" data-pending-products="<%= order.pendingProducts %>" data-pending-delivery="<%= order.pendingDelivery %>">
+            <input type="hidden" name="key" value="<%= key %>">
+            <% if (order.pendingProducts > 0) { %>
+            <label for="amountProductos">Cobrado por productos (pendiente <%= gs(order.pendingProducts) %>)</label>
+            <input id="amountProductos" name="amountProductos" type="number" inputmode="numeric" min="0" max="<%= order.pendingProducts %>" step="1" value="<%= order.pendingProducts %>">
+            <label for="methodProductos">Método de pago · productos</label>
+            <select id="methodProductos" name="methodProductos"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option></select>
+            <% } %>
+            <% if (order.pendingDelivery > 0) { %>
+            <label for="amountDelivery">Cobrado por delivery (pendiente <%= gs(order.pendingDelivery) %>)</label>
+            <input id="amountDelivery" name="amountDelivery" type="number" inputmode="numeric" min="0" max="<%= order.pendingDelivery %>" step="1" value="<%= order.pendingDelivery %>">
+            <label for="methodDelivery">Método de pago · delivery</label>
+            <select id="methodDelivery" name="methodDelivery"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option></select>
+            <% } %>
+            <% if (order.pending === 0) { %><div class="rp-note ok" style="margin-top:12px">Este pedido ya está pagado. No hay que cobrar nada.</div><% } %>
+            <div class="rp-note hide-if-full rp-hide" id="remainNote" style="margin-top:12px"></div>
+            <label for="deliverNote">Observación (opcional)</label>
+            <textarea id="deliverNote" name="note" maxlength="300"></textarea>
+            <button class="rp-btn ok" type="submit" id="deliverSubmit"><i class="fa-solid fa-circle-check"></i> Sí, entregué el pedido</button>
+            <button class="rp-btn ghost" type="button" data-close-sheet>Cancelar</button>
+        </form>
+    </div>
+</div>
+<% } %>
+
+<% if (active) { %>
+<div class="rp-sheet-back" id="failSheet" role="dialog" aria-modal="true" aria-labelledby="failTitle">
+    <div class="rp-sheet">
+        <h3 id="failTitle">No pude entregar</h3>
+        <p class="rp-sub">No se descuenta stock ni se cobra nada. Contá qué pasó.</p>
+        <form class="rp-form" method="POST" action="/reparto/pedidos/<%= order.id %>/estado">
+            <input type="hidden" name="action" value="no_entregado">
+            <label for="failReason">Motivo</label>
+            <textarea id="failReason" name="reason" maxlength="300" required placeholder="Ej. el cliente no contestó"></textarea>
+            <button class="rp-btn danger" type="submit">Marcar como no entregado</button>
+            <button class="rp-btn ghost" type="button" data-close-sheet>Volver</button>
+        </form>
+    </div>
+</div>
+<% } %>
+<%- include('./_foot.html') %>
+<script src="/js/reparto.js" defer></script>
+</body>
+</html>

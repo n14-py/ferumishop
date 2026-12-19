@@ -1,0 +1,71 @@
+<%- include('./_head.html', { title: 'Ganancias' }) %>
+<main class="rp-main">
+    <% if (flash) { %><div class="rp-flash <%= flash.type %>" role="status"><%= flash.message %></div><% } %>
+    <h1 class="rp-title">Ganancias y liquidación</h1>
+    <p class="rp-sub">Todo lo que cobraste, lo que ganaste y lo que corresponde entregar a Ferumi.</p>
+
+    <div class="rp-tiles">
+        <div class="rp-tile hl"><div class="k">Ganancia sin liquidar</div><div class="v sm"><%= gs(finance.earningsPending) %></div></div>
+        <div class="rp-tile"><div class="k">Entregas realizadas</div><div class="v"><%= finance.delivered %></div></div>
+        <div class="rp-tile"><div class="k">Total cobrado</div><div class="v sm"><%= gs(finance.collectedTotal) %></div></div>
+        <div class="rp-tile"><div class="k">Ganancias acumuladas</div><div class="v sm"><%= gs(finance.earningsTotal) %></div></div>
+        <div class="rp-tile"><div class="k">Efectivo recibido</div><div class="v sm"><%= gs(finance.cashCollected) %></div></div>
+        <div class="rp-tile"><div class="k">Transferencias recibidas</div><div class="v sm"><%= gs(finance.transferCollected) %></div></div>
+    </div>
+
+    <section class="rp-card">
+        <h2><i class="fa-solid fa-hand-holding-dollar" style="color:var(--p)"></i> Dinero pendiente de entregar a Ferumi</h2>
+        <dl class="rp-kv" style="grid-template-columns:1fr auto">
+            <dt>Efectivo en tu poder</dt><dd><%= gs(finance.cashHeld) %></dd>
+            <dt>Menos tu ganancia sin liquidar</dt><dd>− <%= gs(finance.earningsPending) %></dd>
+            <dt style="color:var(--ink);font-weight:800">A transferir a Ferumi</dt><dd style="font-size:1.1rem"><%= gs(finance.toHandOver) %></dd>
+        </dl>
+        <% if (finance.owedToDriver > 0) { %><div class="rp-note ok" style="margin:10px 0 0">Ferumi te debe <strong><%= gs(finance.owedToDriver) %></strong>: se paga cuando el administrador apruebe tu liquidación.</div><% } %>
+        <% if (finance.pendingRequests) { %><div class="rp-note info" style="margin:10px 0 0">Tenés una liquidación esperando la confirmación del administrador.</div><% } %>
+        <button class="rp-btn" type="button" id="btnLiquidar" <%= (finance.cashHeld === 0 && finance.earningsPending === 0) || finance.pendingRequests ? 'disabled' : '' %>><i class="fa-solid fa-money-bill-transfer"></i> TRANSFERIR A FERUMI</button>
+    </section>
+
+    <h2 class="rp-sub" style="margin:18px 0 8px;font-weight:700">Historial de liquidaciones</h2>
+    <% if (!finance.settlements.length) { %><div class="rp-card" style="text-align:center">Todavía no hiciste liquidaciones.</div><% } %>
+    <% finance.settlements.forEach((s) => { %>
+    <div class="rp-card">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong><%= s.number %></strong><span class="rp-chip <%= s.status %>"><%= settlementLabels[s.status] || s.status %></span></div>
+        <dl class="rp-kv" style="margin-top:10px;grid-template-columns:1fr auto">
+            <dt>Solicitada</dt><dd><%= fmt(s.requestedAt) %></dd>
+            <dt>Entregas incluidas</dt><dd><%= s.orderIds.length %></dd>
+            <dt>Tu ganancia</dt><dd><%= gs(s.earningsAmount) %></dd>
+            <dt>Transferencia declarada</dt><dd><%= gs(s.declaredTransferAmount) %></dd>
+            <% if (s.decisionNote) { %><dt>Nota del administrador</dt><dd><%= s.decisionNote %></dd><% } %>
+        </dl>
+    </div>
+    <% }) %>
+</main>
+
+<div class="rp-sheet-back" id="liqSheet" role="dialog" aria-modal="true" aria-labelledby="liqTitle">
+    <div class="rp-sheet">
+        <h3 id="liqTitle">Transferir a Ferumi</h3>
+        <p class="rp-sub">Registrá lo que transferiste. Queda <strong>pendiente</strong> hasta que el administrador lo confirme.</p>
+        <form class="rp-form" method="POST" action="/reparto/liquidar" <%- canUpload ? 'enctype="multipart/form-data"' : '' %> id="liqForm">
+            <label for="liqAmount">Importe transferido (Gs.)</label>
+            <input id="liqAmount" name="amount" type="number" inputmode="numeric" min="0" step="1" value="<%= finance.toHandOver %>" required>
+            <label for="liqDate">Fecha</label>
+            <input id="liqDate" name="date" type="date" value="<%= today %>" max="<%= today %>" required>
+            <label for="liqMethod">Método</label>
+            <select id="liqMethod" name="method" required>
+                <% methods.forEach((m) => { %><option value="<%= m %>"><%= m %></option><% }) %>
+            </select>
+            <% if (canUpload) { %>
+            <label for="liqReceipt">Comprobante (opcional, foto)</label>
+            <input id="liqReceipt" name="receipt" type="file" accept="image/*">
+            <% } %>
+            <label for="liqNote">Observación (opcional)</label>
+            <textarea id="liqNote" name="note" maxlength="500"></textarea>
+            <button class="rp-btn ok" type="submit" id="liqSubmit"><i class="fa-solid fa-paper-plane"></i> Enviar liquidación</button>
+            <button class="rp-btn ghost" type="button" id="liqClose">Cancelar</button>
+        </form>
+    </div>
+</div>
+<%- include('./_foot.html') %>
+<script src="/js/reparto.js" defer></script>
+</body>
+</html>

@@ -5,6 +5,8 @@ const shop = require('../lib/orders');
 const money = require('../lib/delivery/money');
 const ticket = require('../lib/delivery/ticket');
 const { createDeliveryService, DeliveryError, isObjectId, clean } = require('../lib/delivery/service');
+const { createFleetService } = require('../lib/delivery/fleet');
+const { createRouteService } = require('../lib/delivery/route');
 const { requirePermission, actorFromUser, can } = require('../lib/delivery/permissions');
 const { ORDER_STATUSES } = require('../lib/delivery/models');
 
@@ -30,7 +32,13 @@ const EVENT_LABELS = {
     reimpresion_autorizada: 'Reimpresión autorizada',
     liquidacion_solicitada: 'Liquidación solicitada',
     liquidacion_aprobada: 'Liquidación aprobada',
-    liquidacion_rechazada: 'Liquidación rechazada'
+    liquidacion_rechazada: 'Liquidación rechazada',
+    ubicacion_corregida: 'Ubicación corregida',
+    pedido_asignado: 'Pedido asignado',
+    pedido_desasignado: 'Pedido desasignado',
+    pedido_en_camino: 'El repartidor salió hacia el cliente',
+    pedido_llego: 'El repartidor llegó al destino',
+    regreso_confirmado: 'El repartidor regresó a Ferumi'
 };
 
 function sameOrigin(req) {
@@ -77,6 +85,8 @@ function createRateLimiter({ windowMs, max }) {
 module.exports = function registerDelivery(app, deps) {
     const { Product, Transaction } = deps;
     const svc = createDeliveryService({ Product, Transaction });
+    const fleet = createFleetService(svc);
+    const routing = createRouteService(deps.routing || {});
     const { DeliveryOrder, DeliveryPayment, DeliverySettlement, DeliveryEvent, DeliveryZone, DeliveryDriver } = svc.models;
 
     const view = requirePermission('delivery.view');
@@ -86,6 +96,8 @@ module.exports = function registerDelivery(app, deps) {
     const settlementsPerm = requirePermission('delivery.settlements');
     const configPerm = requirePermission('delivery.config');
     const printPerm = requirePermission('delivery.print');
+    const assignPerm = requirePermission('delivery.assign');
+    const driversPerm = requirePermission('delivery.drivers');
 
     function originGuard(req, res, next) {
         if (sameOrigin(req)) return next();
@@ -111,8 +123,12 @@ module.exports = function registerDelivery(app, deps) {
                 payments: can(req.user, 'delivery.payments'),
                 settlements: can(req.user, 'delivery.settlements'),
                 config: can(req.user, 'delivery.config'),
-                print: can(req.user, 'delivery.print')
+                print: can(req.user, 'delivery.print'),
+                assign: can(req.user, 'delivery.assign'),
+                drivers: can(req.user, 'delivery.drivers')
             },
+            thermalUrl: `${req.protocol}://${req.get('host')}/logistica/delivery/termica/pendientes`,
+            repartoUrl: `${req.protocol}://${req.get('host')}/reparto`,
             statusLabels: STATUS_LABELS,
             eventLabels: EVENT_LABELS,
             money,
@@ -222,11 +238,12 @@ module.exports = function registerDelivery(app, deps) {
             await svc.reconcileOrder(req.params.id);
             const order = await DeliveryOrder.findById(req.params.id);
             if (!order) return res.status(404).render('admin/error', { pageTitle: 'Delivery', message: 'Pedido no encontrado.' });
-            const [payments, events, stock, driver] = await Promise.all([
+            const [payments, events, stock, driver, activeDrivers] = await Promise.all([
                 DeliveryPayment.find({ orderId: order._id }).sort({ createdAt: 1 }).lean(),
                 DeliveryEvent.find({ orderId: order._id }).sort({ at: -1 }).limit(60).lean(),
                 order.stockState === 'none' && !['cancelado'].includes(order.logisticsStatus) ? svc.planStock(order) : null,
-                order.driverId ? DeliveryDriver.findById(order.driverId).select('name').lean() : null
+                order.driverId ? DeliveryDriver.findById(order.driverId).select('name').lean() : null,
+                DeliveryDriver.find({ active: true }).select('name').sort({ name: 1 }).lean()
             ]);
             res.render('admin/delivery/pedido', baseLocals(req, 'panel', {
                 order,
@@ -234,6 +251,7 @@ module.exports = function registerDelivery(app, deps) {
                 events,
                 stock,
                 driver,
+                activeDrivers,
                 paymentKey: crypto.randomBytes(12).toString('hex'),
                 publicLink: ticket.publicUrl(order),
                 waLink: shop.normalizePhone(order.customerPhone) ? `https://wa.me/${shop.normalizePhone(order.customerPhone)}` : ''
@@ -299,6 +317,129 @@ module.exports = function registerDelivery(app, deps) {
         } catch (err) { return fail(req, res, err, back); }
     });
 
+
+    // ---------- Asignación de pedidos ----------
+
+    app.post('/admin/delivery/pedidos/:id/asignar', assignPerm, originGuard, async (req, res) => {
+        noStore(res);
+        const back = `/admin/delivery/pedidos/${req.params.id}`;
+        try {
+            if (!isObjectId(req.params.id)) throw new DeliveryError('Pedido no encontrado.', 'not_found');
+            const { assigned, driver } = await fleet.assignOrders([req.params.id], req.body?.driverId, actorFromUser(req.user));
+            if (!assigned) throw new DeliveryError('No se pudo asignar: el pedido ya fue entregado, cancelado o tiene el stock descontado.');
+            req.session.deliverySuccess = `Pedido asignado a ${driver.name}.`;
+        } catch (err) { return fail(req, res, err, back); }
+        return res.redirect(back);
+    });
+
+    app.post('/admin/delivery/pedidos/:id/desasignar', assignPerm, originGuard, async (req, res) => {
+        noStore(res);
+        const back = `/admin/delivery/pedidos/${req.params.id}`;
+        try {
+            if (!isObjectId(req.params.id)) throw new DeliveryError('Pedido no encontrado.', 'not_found');
+            await fleet.unassignOrder(req.params.id, actorFromUser(req.user));
+            req.session.deliverySuccess = 'Pedido desasignado. Volvió a Pendiente.';
+        } catch (err) { return fail(req, res, err, back); }
+        return res.redirect(back);
+    });
+
+    app.post('/admin/delivery/pedidos/:id/ubicacion', write, originGuard, async (req, res) => {
+        noStore(res);
+        const back = `/admin/delivery/pedidos/${req.params.id}`;
+        try {
+            await fleet.updateLocation(req.params.id, req.body?.location, actorFromUser(req.user));
+            req.session.deliverySuccess = 'Ubicación corregida.';
+        } catch (err) { return fail(req, res, err, back); }
+        return res.redirect(back);
+    });
+
+    app.post('/admin/delivery/asignar', assignPerm, originGuard, async (req, res) => {
+        noStore(res);
+        try {
+            const raw = req.body?.ids;
+            const ids = (Array.isArray(raw) ? raw : raw ? [raw] : []).map(String);
+            const { assigned, skipped, driver } = await fleet.assignOrders(ids, req.body?.driverId, actorFromUser(req.user));
+            req.session.deliverySuccess = `${assigned} pedido(s) asignado(s) a ${driver.name}.`
+                + (skipped.length ? ` No se pudieron asignar: ${skipped.join(', ')}.` : '');
+        } catch (err) { return fail(req, res, err, '/admin/delivery'); }
+        return res.redirect('/admin/delivery');
+    });
+
+    // ---------- Repartidores ----------
+
+    app.get('/admin/delivery/repartidores', driversPerm, async (req, res, next) => {
+        try {
+            noStore(res);
+            const drivers = await DeliveryDriver.find().sort({ active: -1, name: 1 }).lean();
+            const [activeCounts, delivered] = await Promise.all([
+                DeliveryOrder.aggregate([{ $match: { logisticsStatus: { $in: ['asignado', 'en_camino', 'llego'] }, driverId: { $ne: null } } }, { $group: { _id: '$driverId', n: { $sum: 1 } } }]),
+                DeliveryOrder.aggregate([{ $match: { logisticsStatus: 'entregado', driverId: { $ne: null } } }, { $group: { _id: '$driverId', n: { $sum: 1 } } }])
+            ]);
+            res.render('admin/delivery/repartidores', baseLocals(req, 'repartidores', {
+                drivers,
+                activeCounts: Object.fromEntries(activeCounts.map((r) => [String(r._id), r.n])),
+                deliveredCounts: Object.fromEntries(delivered.map((r) => [String(r._id), r.n]))
+            }));
+        } catch (err) { next(err); }
+    });
+
+    app.post('/admin/delivery/repartidores', driversPerm, originGuard, async (req, res) => {
+        noStore(res);
+        try {
+            const driver = await fleet.createDriver(req.body || {}, actorFromUser(req.user));
+            req.session.deliverySuccess = `Cuenta creada para ${driver.name}. Compartile el usuario y la contraseña de forma privada.`;
+            return res.redirect(`/admin/delivery/repartidores/${driver._id}`);
+        } catch (err) { return fail(req, res, err, '/admin/delivery/repartidores'); }
+    });
+
+    app.get('/admin/delivery/repartidores/:id', driversPerm, async (req, res, next) => {
+        try {
+            noStore(res);
+            if (!isObjectId(req.params.id)) return res.status(404).render('admin/error', { pageTitle: 'Delivery', message: 'Repartidor no encontrado.' });
+            const driver = await DeliveryDriver.findById(req.params.id).lean();
+            if (!driver) return res.status(404).render('admin/error', { pageTitle: 'Delivery', message: 'Repartidor no encontrado.' });
+            const [finance, active, history] = await Promise.all([
+                fleet.finance(driver._id),
+                fleet.activeOrders(driver._id),
+                fleet.historyOrders(driver._id, 40)
+            ]);
+            res.render('admin/delivery/repartidor', baseLocals(req, 'repartidores', { driver, finance, active, history }));
+        } catch (err) { next(err); }
+    });
+
+    app.post('/admin/delivery/repartidores/:id/editar', driversPerm, originGuard, async (req, res) => {
+        noStore(res);
+        const back = `/admin/delivery/repartidores/${req.params.id}`;
+        try {
+            if (!isObjectId(req.params.id)) throw new DeliveryError('Repartidor no encontrado.', 'not_found');
+            await fleet.updateDriver(req.params.id, req.body || {}, actorFromUser(req.user));
+            req.session.deliverySuccess = 'Datos guardados.';
+        } catch (err) { return fail(req, res, err, back); }
+        return res.redirect(back);
+    });
+
+    app.post('/admin/delivery/repartidores/:id/estado', driversPerm, originGuard, async (req, res) => {
+        noStore(res);
+        const back = `/admin/delivery/repartidores/${req.params.id}`;
+        try {
+            if (!isObjectId(req.params.id)) throw new DeliveryError('Repartidor no encontrado.', 'not_found');
+            const driver = await fleet.setActive(req.params.id, req.body?.active === '1', actorFromUser(req.user));
+            req.session.deliverySuccess = driver.active ? 'Cuenta activada.' : 'Cuenta desactivada. Su sesión se cerró.';
+        } catch (err) { return fail(req, res, err, back); }
+        return res.redirect(back);
+    });
+
+    app.post('/admin/delivery/repartidores/:id/clave', driversPerm, originGuard, async (req, res) => {
+        noStore(res);
+        const back = `/admin/delivery/repartidores/${req.params.id}`;
+        try {
+            if (!isObjectId(req.params.id)) throw new DeliveryError('Repartidor no encontrado.', 'not_found');
+            await fleet.resetPassword(req.params.id, req.body?.password, actorFromUser(req.user));
+            req.session.deliverySuccess = 'Contraseña restablecida. Se cerró su sesión en todos los dispositivos.';
+        } catch (err) { return fail(req, res, err, back); }
+        return res.redirect(back);
+    });
+
     // ---------- Liquidaciones ----------
 
     app.get('/admin/delivery/liquidaciones', view, async (req, res, next) => {
@@ -344,7 +485,11 @@ module.exports = function registerDelivery(app, deps) {
                 svc.getSettings(),
                 DeliveryZone.find().sort({ city: 1, area: 1 }).lean()
             ]);
-            res.render('admin/delivery/configuracion', baseLocals(req, 'configuracion', { settings, zones }));
+            res.render('admin/delivery/configuracion', baseLocals(req, 'configuracion', {
+                settings,
+                zones,
+                mapbox: { configured: routing.tokenConfigured(), public: !!routing.publicToken() }
+            }));
         } catch (err) { next(err); }
     });
 
@@ -397,8 +542,13 @@ module.exports = function registerDelivery(app, deps) {
     });
 
     // ---------- Pantalla térmica exclusiva de delivery ----------
+    // URL pensada para la impresora: pública, sin contraseña ni sesión, igual que la cola térmica clásica.
+    // Las operaciones son idempotentes por lote (lease), solo aceptan solicitudes del mismo origen y están limitadas por IP.
 
-    app.get('/logistica/delivery/termica/pendientes', printPerm, async (req, res, next) => {
+    const printerLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120 });
+    const printerActor = { kind: 'sistema', id: 'termica', name: 'Impresora térmica' };
+
+    app.get('/logistica/delivery/termica/pendientes', printerLimiter, async (req, res, next) => {
         try {
             noStore(res);
             const orders = await svc.pendingPrint();
@@ -410,14 +560,14 @@ module.exports = function registerDelivery(app, deps) {
         } catch (err) { next(err); }
     });
 
-    app.post('/logistica/delivery/termica/imprimir', printPerm, originGuard, async (req, res, next) => {
+    app.post('/logistica/delivery/termica/imprimir', printerLimiter, originGuard, async (req, res, next) => {
         try {
             noStore(res);
             const raw = req.body?.ids;
             const ids = (Array.isArray(raw) ? raw : raw ? [raw] : []).map(String);
             const all = req.body?.all === '1';
             if (!all && !ids.length) return res.redirect('/logistica/delivery/termica/pendientes?error=' + encodeURIComponent('Elegí al menos un ticket.'));
-            const { batchId, orders } = await svc.leasePrint({ ids, all }, actorFromUser(req.user));
+            const { batchId, orders } = await svc.leasePrint({ ids, all }, printerActor);
             if (!orders.length) {
                 return res.redirect('/logistica/delivery/termica/pendientes?error=' + encodeURIComponent('Esos tickets ya se estaban imprimiendo o ya fueron impresos.'));
             }
@@ -429,18 +579,18 @@ module.exports = function registerDelivery(app, deps) {
         } catch (err) { next(err); }
     });
 
-    app.post('/logistica/delivery/termica/lote/:batchId/confirmar', printPerm, originGuard, async (req, res, next) => {
+    app.post('/logistica/delivery/termica/lote/:batchId/confirmar', printerLimiter, originGuard, async (req, res, next) => {
         try {
             noStore(res);
-            await svc.confirmPrint(clean(req.params.batchId, 40), actorFromUser(req.user));
+            await svc.confirmPrint(clean(req.params.batchId, 40), printerActor);
             res.redirect('/logistica/delivery/termica/pendientes');
         } catch (err) { next(err); }
     });
 
-    app.post('/logistica/delivery/termica/lote/:batchId/liberar', printPerm, originGuard, async (req, res, next) => {
+    app.post('/logistica/delivery/termica/lote/:batchId/liberar', printerLimiter, originGuard, async (req, res, next) => {
         try {
             noStore(res);
-            await svc.releasePrint(clean(req.params.batchId, 40), actorFromUser(req.user));
+            await svc.releasePrint(clean(req.params.batchId, 40), printerActor);
             res.redirect('/logistica/delivery/termica/pendientes');
         } catch (err) { next(err); }
     });
@@ -467,7 +617,9 @@ module.exports = function registerDelivery(app, deps) {
         } catch (err) { next(err); }
     });
 
-    return { svc };
+    require('./reparto')(app, { svc, fleet, routing, upload: deps.upload, SiteConfig: deps.SiteConfig, noStore, originGuard, createRateLimiter });
+
+    return { svc, fleet, routing };
 };
 
 module.exports.STATUS_LABELS = STATUS_LABELS;

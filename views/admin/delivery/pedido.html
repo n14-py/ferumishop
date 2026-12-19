@@ -1,58 +1,89 @@
 <%- include('./_head.html', { title: order.number }) %>
-<% const st = money.paymentState(order); const pend = money.pendingOf(order); const closed = ['cancelado'].includes(order.logisticsStatus); %>
-<p><a href="/admin/delivery">&larr; Volver al panel</a></p>
-<h1><%= order.number %></h1>
+<% const st = money.paymentState(order); const pend = money.pendingOf(order); const closed = ['cancelado'].includes(order.logisticsStatus);
+   const reassignable = order.stockState === 'none' && ['pendiente','asignado','en_camino','llego','no_entregado'].includes(order.logisticsStatus); %>
+<a href="/admin/delivery" class="d-inline-block mb-2 fw-bold text-decoration-none"><i class="fa-solid fa-chevron-left"></i> Volver al panel</a>
+<h1 class="dl-h1"><%= order.number %></h1>
 <p class="dl-sub">
     <span class="dl-badge <%= order.logisticsStatus %>"><%= statusLabels[order.logisticsStatus] %></span>
     <span class="dl-badge <%= st %>">Pago: <%= paymentLabel[st] %></span>
     <span class="dl-badge"><%= order.printState === 'printed' ? 'Impreso (' + order.printCount + ')' : 'Sin imprimir' %></span>
-    · Creado <%= fmt(order.createdAt) %> por <%= order.createdBy ? order.createdBy.name : '—' %>
+    <br class="d-md-none"> Creado <%= fmt(order.createdAt) %> por <%= order.createdBy ? order.createdBy.name : '—' %>
 </p>
 
-<div class="dl-grid2">
-    <div class="dl-panel">
-        <h2>Cliente y destino</h2>
-        <dl class="dl-kv">
-            <dt>Cliente</dt><dd><%= order.customerName %></dd>
-            <dt>WhatsApp</dt><dd><%= order.customerPhone %> <% if (waLink) { %><a href="<%= waLink %>" target="_blank" rel="noopener">Abrir chat</a><% } %></dd>
-            <dt>Ciudad</dt><dd><%= order.city %><%= order.zoneName ? ' (' + order.zoneName + ')' : '' %></dd>
-            <dt>Dirección</dt><dd><%= order.address || '—' %></dd>
-            <dt>Ubicación</dt><dd>
-                <% if (order.geoStatus === 'valid') { %>
-                    <%= order.coords.lat %>, <%= order.coords.lng %> · <a href="https://www.google.com/maps?q=<%= order.coords.lat %>,<%= order.coords.lng %>" target="_blank" rel="noopener">Google Maps</a>
-                <% } else { %>
-                    <span class="dl-badge pendiente">Pendiente de geolocalización</span> <%= order.locationRaw %>
-                <% } %>
-            </dd>
-            <dt>Observaciones</dt><dd><%= order.notes || '—' %></dd>
-            <dt>Repartidor</dt><dd><%= driver ? driver.name : 'Sin asignar' %></dd>
-            <dt>Página del QR</dt><dd><a href="<%= publicLink %>" target="_blank" rel="noopener">Abrir</a></dd>
-        </dl>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="dl-card h-100">
+            <h2>Cliente y destino</h2>
+            <dl class="dl-kv">
+                <dt>Cliente</dt><dd><%= order.customerName %></dd>
+                <dt>WhatsApp</dt><dd><%= order.customerPhone %> <% if (waLink) { %><a href="<%= waLink %>" target="_blank" rel="noopener" class="ms-1">Abrir chat</a><% } %></dd>
+                <dt>Ciudad</dt><dd><%= order.city %><%= order.zoneName ? ' (' + order.zoneName + ')' : '' %></dd>
+                <dt>Dirección</dt><dd><%= order.address || '—' %></dd>
+                <dt>Ubicación</dt><dd>
+                    <% if (order.geoStatus === 'valid') { %>
+                        <%= order.coords.lat %>, <%= order.coords.lng %> · <a href="https://www.google.com/maps?q=<%= order.coords.lat %>,<%= order.coords.lng %>" target="_blank" rel="noopener">Google Maps</a>
+                    <% } else { %>
+                        <span class="dl-badge pendiente">Pendiente de geolocalización</span> <%= order.locationRaw %>
+                    <% } %>
+                </dd>
+                <dt>Observaciones</dt><dd><%= order.notes || '—' %></dd>
+                <dt>Repartidor</dt><dd><%= driver ? driver.name : 'Sin asignar' %></dd>
+                <dt>Página del QR</dt><dd><a href="<%= publicLink %>" target="_blank" rel="noopener">Abrir</a></dd>
+            </dl>
+            <% if (perms.write && !['entregado','cancelado'].includes(order.logisticsStatus)) { %>
+            <form class="mt-3" method="POST" action="/admin/delivery/pedidos/<%= order._id %>/ubicacion" data-once>
+                <label class="form-label" for="locFix"><%= order.geoStatus === 'valid' ? 'Corregir ubicación' : 'Cargar ubicación' %></label>
+                <div class="dl-copy"><input id="locFix" class="form-control" type="text" name="location" maxlength="500" placeholder="-25.2866, -57.6470 o enlace de Google Maps" required><button class="btn btn-outline-primary" type="submit">Guardar</button></div>
+            </form>
+            <% } %>
+        </div>
     </div>
 
-    <div class="dl-panel">
-        <h2>Productos</h2>
-        <ul class="dl-list">
-            <% order.items.forEach((i) => { %>
-            <li><strong><%= i.quantity %> × <%= i.name %></strong><%= i.variantName ? ' (' + i.variantName + ')' : '' %><br><span class="when"><%= gs(i.unitPrice) %> c/u</span></li>
-            <% }) %>
-        </ul>
-        <div class="dl-money" style="margin-top:12px">
-            <div class="dl-card"><div class="k">Productos</div><div class="v small"><%= gs(order.productsAmount) %></div></div>
-            <div class="dl-card"><div class="k">Delivery</div><div class="v small"><%= gs(order.deliveryFee) %></div></div>
-            <div class="dl-card"><div class="k">Total</div><div class="v small"><%= gs(order.totalAmount) %></div></div>
+    <div class="col-lg-6">
+        <div class="dl-card h-100">
+            <h2>Productos</h2>
+            <ul class="dl-list">
+                <% order.items.forEach((i) => { %>
+                <li><strong><%= i.quantity %> × <%= i.name %></strong><%= i.variantName ? ' (' + i.variantName + ')' : '' %><br><span class="when"><%= gs(i.unitPrice) %> c/u</span></li>
+                <% }) %>
+            </ul>
+            <div class="dl-mini mt-3">
+                <div class="dl-stat"><div class="k">Productos</div><div class="v sm"><%= gs(order.productsAmount) %></div></div>
+                <div class="dl-stat"><div class="k">Delivery</div><div class="v sm"><%= gs(order.deliveryFee) %></div></div>
+                <div class="dl-stat hl"><div class="k">Total</div><div class="v sm"><%= gs(order.totalAmount) %></div></div>
+            </div>
         </div>
     </div>
 </div>
 
-<div class="dl-panel">
+<% if (perms.assign || order.driverId) { %>
+<div class="dl-card mt-3">
+    <h2>Repartidor</h2>
+    <p class="mb-2">Actual: <strong><%= driver ? driver.name : 'sin asignar' %></strong> · Estado: <span class="dl-badge <%= order.logisticsStatus %>"><%= statusLabels[order.logisticsStatus] %></span></p>
+    <% if (perms.assign && reassignable) { %>
+    <form method="POST" action="/admin/delivery/pedidos/<%= order._id %>/asignar" class="row g-2" data-once>
+        <div class="col-12 col-md-6"><select class="form-select" name="driverId" required aria-label="Repartidor">
+            <option value="">Elegí un repartidor...</option>
+            <% activeDrivers.forEach((d) => { %><option value="<%= d._id %>" <%= String(order.driverId) === String(d._id) ? 'selected' : '' %>><%= d.name %></option><% }) %>
+        </select></div>
+        <div class="col-12 col-md-6 d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1" type="submit"><i class="fa-solid fa-user-check"></i> <%= order.driverId ? 'Reasignar' : 'Asignar' %></button>
+            <% if (order.driverId && order.logisticsStatus !== 'no_entregado') { %><button class="btn btn-outline-secondary" type="submit" formaction="/admin/delivery/pedidos/<%= order._id %>/desasignar" formnovalidate onclick="return confirm('¿Quitar el repartidor y volver a Pendiente?')">Desasignar</button><% } %>
+        </div>
+    </form>
+    <% if (!activeDrivers.length) { %><p class="small text-muted mt-2 mb-0">No hay repartidores activos. Creá uno en la pestaña Repartidores.</p><% } %>
+    <% } else if (!reassignable) { %><p class="small text-muted mb-0">Este pedido ya no se puede reasignar.</p><% } %>
+</div>
+<% } %>
+
+<div class="dl-card mt-3">
     <h2>Dinero</h2>
-    <div class="dl-money">
-        <div class="dl-card <%= pend.products ? 'warn' : 'ok' %>"><div class="k">Productos · recibido / pendiente</div><div class="v small"><%= gs(order.productsReceived) %> / <%= gs(pend.products) %></div></div>
-        <div class="dl-card <%= pend.delivery ? 'warn' : 'ok' %>"><div class="k">Delivery · recibido / pendiente</div><div class="v small"><%= gs(order.deliveryReceived) %> / <%= gs(pend.delivery) %></div></div>
-        <div class="dl-card"><div class="k">Ganancia del repartidor</div><div class="v small"><%= order.driverEarning == null ? 'Se define al entregar' : gs(order.driverEarning) %></div></div>
+    <div class="dl-mini">
+        <div class="dl-stat <%= pend.products ? 'warn' : 'ok' %>"><div class="k">Productos · recibido / pendiente</div><div class="v sm"><%= gs(order.productsReceived) %> / <%= gs(pend.products) %></div></div>
+        <div class="dl-stat <%= pend.delivery ? 'warn' : 'ok' %>"><div class="k">Delivery · recibido / pendiente</div><div class="v sm"><%= gs(order.deliveryReceived) %> / <%= gs(pend.delivery) %></div></div>
+        <div class="dl-stat"><div class="k">Ganancia del repartidor</div><div class="v sm"><%= order.driverEarning == null ? 'Se define al entregar' : gs(order.driverEarning) %></div></div>
     </div>
-    <p class="dl-sub" style="margin-top:10px">Solo el dinero efectivamente recibido se registra como ingreso en Caja. Lo pendiente nunca figura como cobrado.</p>
+    <p class="dl-sub mt-2 mb-2">Solo el dinero efectivamente recibido se registra como ingreso en Caja. Lo pendiente nunca figura como cobrado.</p>
     <% if (payments.length) { %>
     <ul class="dl-list">
         <% payments.forEach((p) => { %>
@@ -62,72 +93,66 @@
     </ul>
     <% } %>
     <% if (perms.payments && !closed && pend.total > 0) { %>
-    <form class="dl-form" method="POST" action="/admin/delivery/pedidos/<%= order._id %>/cobro" style="margin-top:12px">
+    <form class="row g-2 mt-2" method="POST" action="/admin/delivery/pedidos/<%= order._id %>/cobro" data-once>
         <input type="hidden" name="key" value="<%= paymentKey %>">
-        <div class="two">
-            <select name="concept" required aria-label="Concepto">
-                <% if (pend.products > 0) { %><option value="productos">Productos (pendiente <%= gs(pend.products) %>)</option><% } %>
-                <% if (pend.delivery > 0) { %><option value="delivery">Delivery (pendiente <%= gs(pend.delivery) %>)</option><% } %>
-            </select>
-            <select name="method" required aria-label="Método"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option></select>
-        </div>
-        <div class="two">
-            <input type="number" name="amount" min="1" step="1" placeholder="Importe efectivamente recibido (Gs.)" required>
-            <input type="text" name="note" maxlength="200" placeholder="Observación (opcional)">
-        </div>
-        <button class="dl-btn" type="submit"><i class="fa-solid fa-cash-register"></i> Registrar cobro recibido</button>
+        <div class="col-12 col-md-6"><select name="concept" class="form-select" required aria-label="Concepto">
+            <% if (pend.products > 0) { %><option value="productos">Productos (pendiente <%= gs(pend.products) %>)</option><% } %>
+            <% if (pend.delivery > 0) { %><option value="delivery">Delivery (pendiente <%= gs(pend.delivery) %>)</option><% } %>
+        </select></div>
+        <div class="col-12 col-md-6"><select name="method" class="form-select" required aria-label="Método"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option></select></div>
+        <div class="col-12 col-md-6"><input class="form-control" type="number" inputmode="numeric" name="amount" min="1" step="1" placeholder="Importe efectivamente recibido (Gs.)" required></div>
+        <div class="col-12 col-md-6"><input class="form-control" type="text" name="note" maxlength="200" placeholder="Observación (opcional)"></div>
+        <div class="col-12"><button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-cash-register"></i> Registrar cobro recibido</button></div>
     </form>
     <% } %>
 </div>
 
-<div class="dl-panel">
+<div class="dl-card">
     <h2>Entrega e inventario</h2>
     <% if (order.stockState === 'deducted') { %>
         <div class="dl-note ok">
             <strong>Stock ya descontado</strong> el <%= fmt(order.stockDeductedAt) %> · confirmado por <%= order.stockConfirmedBy ? order.stockConfirmedBy.name : '—' %>
             (<%= order.stockConfirmedBy && order.stockConfirmedBy.kind === 'repartidor' ? 'repartidor' : 'administrador' %>).
-            <ul style="margin:8px 0 0 18px">
+            <ul class="mb-0 mt-2">
                 <% order.stockLines.forEach((l) => { %><li>Se descontaron <%= l.quantity %> unidad(es)<%= l.variantName ? ' · variante ' + l.variantName : '' %></li><% }) %>
             </ul>
         </div>
-        <button class="dl-btn" disabled style="margin-top:10px">Confirmar entrega y descontar stock</button>
+        <button class="btn btn-success mt-3 w-100" disabled>Confirmar entrega y descontar stock</button>
     <% } else if (order.stockState === 'processing') { %>
         <div class="dl-note bad">Hay una confirmación en curso o interrumpida para este pedido. Verificá el inventario antes de reintentar.</div>
     <% } else if (closed) { %>
         <div class="dl-note bad">El pedido está cancelado: no se descontó stock ni se puede confirmar la entrega.</div>
     <% } else { %>
         <div class="dl-note">El stock <strong>todavía no se descontó</strong>. Se descuenta solo cuando se confirma la entrega (por el repartidor o por un administrador).</div>
-        <% if (order.logisticsStatus === 'no_entregado') { %><p class="dl-sub" style="margin-top:8px">El pedido está marcado como no entregado. Si se logró entregar, podés confirmarlo igualmente.</p><% } %>
+        <% if (order.logisticsStatus === 'no_entregado') { %><p class="dl-sub mt-2 mb-0">El pedido está marcado como no entregado<%= order.driverNote ? ': ' + order.driverNote : '' %>. Si se logró entregar, podés confirmarlo igualmente.</p><% } %>
         <% if (perms.confirm) { %>
-        <button class="dl-btn ok" type="button" id="btnOpenConfirm" style="margin-top:10px"><i class="fa-solid fa-box-open"></i> Confirmar entrega y descontar stock</button>
+        <button class="btn btn-success mt-3 w-100" type="button" data-bs-toggle="modal" data-bs-target="#confirmModal"><i class="fa-solid fa-box-open"></i> Confirmar entrega y descontar stock</button>
         <% } %>
     <% } %>
 
     <% if (perms.confirm && order.stockState === 'none' && !['entregado','cancelado'].includes(order.logisticsStatus)) { %>
-    <form class="dl-form" method="POST" action="/admin/delivery/pedidos/<%= order._id %>/cerrar" style="margin-top:14px" onsubmit="return confirm('¿Confirmás? No se tocará el stock.')">
-        <div class="two">
-            <select name="status" aria-label="Nuevo estado" required>
-                <option value="no_entregado">Marcar como no entregado</option>
-                <option value="cancelado">Cancelar pedido</option>
-            </select>
-            <input type="text" name="reason" maxlength="300" placeholder="Motivo (obligatorio)" required>
-        </div>
-        <button class="dl-btn ghost" type="submit">Aplicar estado</button>
+    <form class="row g-2 mt-3" method="POST" action="/admin/delivery/pedidos/<%= order._id %>/cerrar" onsubmit="return confirm('¿Confirmás? No se tocará el stock.')" data-once>
+        <div class="col-12 col-md-5"><select class="form-select" name="status" aria-label="Nuevo estado" required>
+            <option value="no_entregado">Marcar como no entregado</option>
+            <option value="cancelado">Cancelar pedido</option>
+        </select></div>
+        <div class="col-12 col-md-7"><input class="form-control" type="text" name="reason" maxlength="300" placeholder="Motivo (obligatorio)" required></div>
+        <div class="col-12"><button class="btn btn-outline-secondary w-100" type="submit">Aplicar estado</button></div>
     </form>
     <% } %>
 </div>
 
 <% if (perms.print && order.printState === 'printed') { %>
-<div class="dl-panel">
+<div class="dl-card">
     <h2>Reimpresión</h2>
-    <form class="dl-form" method="POST" action="/admin/delivery/pedidos/<%= order._id %>/reimprimir">
-        <input type="text" name="reason" maxlength="300" placeholder="Motivo de la reimpresión (obligatorio)" required>
-        <button class="dl-btn ghost" type="submit">Habilitar reimpresión</button>
+    <form class="row g-2" method="POST" action="/admin/delivery/pedidos/<%= order._id %>/reimprimir" data-once>
+        <div class="col-12 col-md-8"><input class="form-control" type="text" name="reason" maxlength="300" placeholder="Motivo de la reimpresión (obligatorio)" required></div>
+        <div class="col-12 col-md-4"><button class="btn btn-outline-primary w-100" type="submit">Habilitar reimpresión</button></div>
     </form>
 </div>
 <% } %>
 
-<div class="dl-panel">
+<div class="dl-card">
     <h2>Historial de acciones</h2>
     <ul class="dl-list">
         <% events.forEach((e) => { %>
@@ -136,54 +161,40 @@
             <% if (e.data && e.data.motivo) { %><div class="when">Motivo: <%= e.data.motivo %></div><% } %>
             <% if (e.data && e.data.monto !== undefined) { %><div class="when">Monto: <%= gs(e.data.monto) %></div><% } %>
             <% if (e.data && e.data.amount !== undefined) { %><div class="when"><%= e.data.concept %> · <%= e.data.method %> · <%= gs(e.data.amount) %></div><% } %>
-            <% if (e.data && e.data.origen) { %><div class="when">Origen de la confirmación: <%= e.data.origen %></div><% } %>
+            <% if (e.data && e.data.origen) { %><div class="when">Origen: <%= e.data.origen %></div><% } %>
+            <% if (e.data && e.data.repartidor) { %><div class="when">Repartidor: <%= e.data.repartidor %></div><% } %>
         </li>
         <% }) %>
     </ul>
 </div>
 
 <% if (perms.confirm && order.stockState === 'none' && !closed) { %>
-<div class="dl-modal-back" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
-    <div class="dl-modal">
-        <h3 id="confirmTitle">Confirmar entrega y descontar stock</h3>
-        <p>Se van a descontar estas cantidades del inventario. Esta acción se hace una sola vez.</p>
-        <table class="dl-stock-table">
-            <thead><tr><th>Producto</th><th>Descuenta</th><th>Hay</th></tr></thead>
-            <tbody>
-                <% stock.plan.forEach((l) => { const short = l.available < l.quantity; %>
-                <tr><td><%= l.name %><%= l.variantName ? ' (' + l.variantName + ')' : '' %></td><td><%= l.quantity %></td><td class="<%= short ? 'short' : '' %>"><%= l.available %></td></tr>
-                <% }) %>
-                <% stock.shortages.filter((s) => s.reason !== 'Stock insuficiente').forEach((s) => { %>
-                <tr><td class="short"><%= s.name %><%= s.variantName ? ' (' + s.variantName + ')' : '' %></td><td><%= s.needed %></td><td class="short"><%= s.reason %></td></tr>
-                <% }) %>
-            </tbody>
-        </table>
-        <% if (!stock.ok) { %>
-            <div class="dl-note bad">No hay stock suficiente para confirmar. No se descontará nada, ni parcialmente. Corregí el inventario primero.</div>
-        <% } %>
-        <form class="dl-form" method="POST" action="/admin/delivery/pedidos/<%= order._id %>/confirmar-entrega" style="margin-top:10px">
-            <input type="text" name="note" maxlength="300" placeholder="Observación (opcional)">
-            <p class="dl-sub" style="margin:0">Quedará registrado: <strong>administrador</strong>, fecha y hora.</p>
-            <button class="dl-btn ok block" type="submit" <%= stock.ok ? '' : 'disabled' %>>Sí, confirmar y descontar</button>
-            <button class="dl-btn ghost block" type="button" id="btnCloseConfirm">Cancelar</button>
-        </form>
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content" style="border-radius:22px">
+            <div class="modal-header border-0 pb-0"><h5 class="modal-title fw-bold" id="confirmTitle">Confirmar entrega y descontar stock</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <p>Se van a descontar estas cantidades del inventario. Esta acción se hace una sola vez.</p>
+                <div class="table-responsive-always">
+                <ul class="dl-list mb-3">
+                    <% stock.plan.forEach((l) => { const short = l.available < l.quantity; %>
+                    <li class="d-flex justify-content-between gap-2"><span><strong><%= l.name %></strong><%= l.variantName ? ' (' + l.variantName + ')' : '' %></span><span class="text-end text-nowrap">Descuenta <strong><%= l.quantity %></strong> · hay <strong class="<%= short ? 'text-danger' : '' %>"><%= l.available %></strong></span></li>
+                    <% }) %>
+                    <% stock.shortages.filter((s) => s.reason !== 'Stock insuficiente').forEach((s) => { %>
+                    <li class="text-danger"><strong><%= s.name %></strong><%= s.variantName ? ' (' + s.variantName + ')' : '' %> · <%= s.reason %></li>
+                    <% }) %>
+                </ul>
+                </div>
+                <% if (!stock.ok) { %><div class="dl-note bad mb-3">No hay stock suficiente para confirmar. No se descontará nada, ni parcialmente. Corregí el inventario primero.</div><% } %>
+                <form method="POST" action="/admin/delivery/pedidos/<%= order._id %>/confirmar-entrega" data-once>
+                    <input class="form-control mb-2" type="text" name="note" maxlength="300" placeholder="Observación (opcional)">
+                    <p class="dl-sub mb-3">Quedará registrado: <strong>administrador</strong>, fecha y hora.</p>
+                    <button class="btn btn-success w-100 mb-2" type="submit" <%= stock.ok ? '' : 'disabled' %>>Sí, confirmar y descontar</button>
+                    <button class="btn btn-outline-secondary w-100" type="button" data-bs-dismiss="modal">Cancelar</button>
+                </form>
+            </div>
+        </div>
     </div>
 </div>
-<script>
-(function () {
-    var modal = document.getElementById('confirmModal');
-    var open = document.getElementById('btnOpenConfirm');
-    if (!modal || !open) return;
-    open.addEventListener('click', function () { modal.classList.add('open'); });
-    document.getElementById('btnCloseConfirm').addEventListener('click', function () { modal.classList.remove('open'); });
-    modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.remove('open'); });
-    modal.querySelector('form').addEventListener('submit', function (e) {
-        var btn = e.target.querySelector('button[type="submit"]');
-        if (btn.dataset.sent) { e.preventDefault(); return; }
-        btn.dataset.sent = '1';
-        btn.textContent = 'Procesando...';
-    });
-})();
-</script>
 <% } %>
 <%- include('./_foot.html') %>

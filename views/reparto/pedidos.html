@@ -1,0 +1,51 @@
+<%- include('./_head.html', { title: 'Pedidos' }) %>
+<main class="rp-main">
+    <% if (flash) { %><div class="rp-flash <%= flash.type %>" role="status"><%= flash.message %></div><% } %>
+    <h1 class="rp-title">Mis pedidos</h1>
+    <div class="rp-tabs" role="tablist">
+        <a href="/reparto/pedidos" class="<%= history ? '' : 'on' %>">Por entregar</a>
+        <a href="/reparto/pedidos?v=historial" class="<%= history ? 'on' : '' %>">Historial</a>
+    </div>
+
+    <% if (!history && plan && stops.length) { %>
+        <div class="rp-note <%= plan.provider === 'mapbox' ? 'ok' : 'info' %>">
+            <% if (plan.provider === 'mapbox') { %>
+                <i class="fa-solid fa-route"></i> Orden recomendado por Mapbox<%= plan.profile === 'driving-traffic' ? ' con tráfico' : '' %>:
+                <%= (plan.distanceM / 1000).toLocaleString('es-PY', { maximumFractionDigits: 1 }) %> km · <%= Math.round(plan.durationS / 60) %> min, ida y vuelta al local.
+            <% } else { %>
+                <i class="fa-solid fa-circle-info"></i> <%= plan.note || 'Orden calculado por distancia en línea recta.' %>
+            <% } %>
+        </div>
+    <% } %>
+
+    <% if (!stops.length && !geoPending.length) { %>
+        <div class="rp-card" style="text-align:center"><h2><%= history ? 'Todavía no tenés entregas en el historial' : 'No tenés entregas pendientes' %></h2></div>
+    <% } %>
+
+    <% stops.forEach((o) => { %>
+    <a class="rp-stop" href="/reparto/pedidos/<%= o.id %>">
+        <div class="rp-seq <%= history ? 'off' : '' %>"><%= history ? '✓' : o.seq %></div>
+        <div>
+            <div class="who"><%= o.customer %></div>
+            <div class="meta"><%= o.city %><%= o.address ? ' · ' + o.address : '' %></div>
+            <div style="margin-top:5px"><span class="rp-chip <%= o.status %>"><%= o.statusLabel %></span></div>
+        </div>
+        <div class="amt"><%= gs(o.total) %><% if (!history && o.pending > 0) { %><small>Cobrar <%= gs(o.pending) %></small><% } %><% if (history && o.status === 'entregado' && o.earning != null) { %><small style="color:var(--ok)">Ganaste <%= gs(o.earning) %></small><% } %></div>
+    </a>
+    <% }) %>
+
+    <% if (geoPending.length) { %>
+    <h2 class="rp-sub" style="margin:18px 0 8px;font-weight:700">Pendientes de geolocalización</h2>
+    <% geoPending.forEach((o) => { %>
+    <a class="rp-stop" href="/reparto/pedidos/<%= o.id %>">
+        <div class="rp-seq off">?</div>
+        <div><div class="who"><%= o.customer %></div><div class="meta"><%= o.city %><%= o.address ? ' · ' + o.address : '' %></div>
+            <div style="margin-top:5px"><span class="rp-chip pendiente">Sin ubicación</span> <span class="rp-chip <%= o.status %>"><%= o.statusLabel %></span></div></div>
+        <div class="amt"><%= gs(o.total) %></div>
+    </a>
+    <% }) %>
+    <% } %>
+</main>
+<%- include('./_foot.html') %>
+</body>
+</html>

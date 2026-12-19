@@ -1,0 +1,10 @@
+<%- include('./_head.html', { title: 'Error', driver: driver || { name: '' } }) %>
+<main class="rp-main">
+    <div class="rp-card" style="text-align:center">
+        <h2><%= message %></h2>
+        <a class="rp-btn" href="/reparto">Volver al inicio</a>
+    </div>
+</main>
+<%- include('./_foot.html', { nav: nav || '' }) %>
+</body>
+</html>

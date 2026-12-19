@@ -1,0 +1,6 @@
+<nav class="rp-nav" aria-label="Navegación del repartidor">
+    <a href="/reparto" class="<%= nav === 'inicio' ? 'on' : '' %>"><i class="fa-solid fa-house"></i>Inicio</a>
+    <a href="/reparto/mapa" class="<%= nav === 'mapa' ? 'on' : '' %>"><i class="fa-solid fa-map-location-dot"></i>Mapa</a>
+    <a href="/reparto/pedidos" class="<%= nav === 'pedidos' ? 'on' : '' %>"><i class="fa-solid fa-box"></i>Pedidos<% if (locals.activeCount) { %><span class="rp-badge"><%= activeCount %></span><% } %></a>
+    <a href="/reparto/ganancias" class="<%= nav === 'ganancias' ? 'on' : '' %>"><i class="fa-solid fa-sack-dollar"></i>Ganancias</a>
+</nav>

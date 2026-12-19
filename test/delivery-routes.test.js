@@ -206,7 +206,9 @@ test('el panel, las liquidaciones y la configuración renderizan', async () => {
     for (const url of ['/admin/delivery', '/admin/delivery/liquidaciones', '/admin/delivery/configuracion']) {
         const page = await request('GET', url);
         assert.equal(page.status, 200, url);
-        assert.match(page.text, /FERUMI <span>DELIVERY/);
+        assert.match(page.text, /class="dl-tabs"/);
+        assert.match(page.text, /admin-sidebar/);
+        assert.match(page.text, /width=device-width/);
     }
     const filtered = await request('GET', '/admin/delivery?estado=pendiente&pago=parcial&ciudad=San%20Lorenzo');
     assert.equal(filtered.status, 200);
@@ -232,7 +234,7 @@ test('la pantalla térmica de delivery lista, imprime en lote y evita duplicados
 
     const list = await request('GET', '/logistica/delivery/termica/pendientes');
     assert.equal(list.status, 200);
-    assert.match(list.text, /Imprimir todos \(2\)/);
+    assert.match(list.text, /IMPRIMIR TODOS \(2\)/);
     assert.match(list.text, /FERUMI DELIVERY/);
     assert.match(list.text, /TODO PAGADO - NO COBRAR/);
     assert.match(list.text, /COBRAR AL ENTREGAR: 20\.000 Gs\./);
@@ -267,11 +269,23 @@ test('la pantalla térmica de delivery lista, imprime en lote y evita duplicados
     assert.match(again.text, /REIMPRESION/);
 });
 
-test('la pantalla térmica de delivery exige sesión con permiso', async () => {
+test('la pantalla térmica es pública (sin contraseña), blanca y sin enlaces al admin', async () => {
     const anon = await request('GET', '/logistica/delivery/termica/pendientes', { role: null });
-    assert.equal(anon.status, 302);
-    const viewer = await request('GET', '/logistica/delivery/termica/pendientes', { role: 'viewer' });
-    assert.equal(viewer.status, 403);
+    assert.equal(anon.status, 200);
+    assert.match(anon.text, /background: #ffffff/);
+    assert.doesNotMatch(anon.text, /\/admin\//);
+    assert.match(anon.headers['x-robots-tag'], /noindex/);
+    await createViaForm({ deliveryNotes: 'Pública' });
+    const anonPrint = await request('POST', '/logistica/delivery/termica/imprimir', { role: null, body: { all: '1' } });
+    assert.equal(anonPrint.status, 200);
+    assert.match(anonPrint.text, /FERUMI DELIVERY/);
+    const batch = anonPrint.text.match(/lote\/([A-Za-z0-9_-]+)\/confirmar/)[1];
+    const noOrigin = await request('POST', `/logistica/delivery/termica/lote/${batch}/confirmar`, { role: null, sameOrigin: false, body: {} });
+    assert.equal(noOrigin.status, 403);
+    const confirm = await request('POST', `/logistica/delivery/termica/lote/${batch}/confirmar`, { role: null, body: {} });
+    assert.equal(confirm.status, 302);
+    const events = await mongoose.model('DeliveryEvent').find({ type: 'impresion_confirmada' }).sort({ at: -1 }).limit(1);
+    assert.equal(events[0].actor.kind, 'sistema');
 });
 
 test('la página del QR solo abre con el token y muestra los datos del pedido', async () => {

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#dd518f">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ferumi Reparto">
+    <link rel="manifest" href="/reparto-manifest.webmanifest">
+    <link rel="icon" href="/favicon.png">
+    <title><%= title %> · Ferumi Reparto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/reparto.css">
+    <% if (locals.mapAssets) { %><link href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css" rel="stylesheet"><% } %>
+</head>
+<body class="rp <%= locals.bodyClass || '' %>">
+<header class="rp-top">
+    <a class="rp-brand" href="/reparto"><i class="fa-solid fa-crown"></i><span>FERUMI<small>Reparto</small></span></a>
+    <div class="rp-who">
+        <span><%= driver.name %></span>
+        <form method="POST" action="/reparto/salir"><button class="rp-icon-btn" type="submit" aria-label="Salir"><i class="fa-solid fa-right-from-bracket"></i></button></form>
+    </div>
+</header>
