@@ -1,0 +1,53 @@
+<%- include('./_head.html', { title: 'Inicio' }) %>
+<main class="rp-main">
+    <% if (flash) { %><div class="rp-flash <%= flash.type %>" role="status"><%= flash.message %></div><% } %>
+    <h1 class="rp-title">Hola, <%= driver.name.split(' ')[0] %></h1>
+    <p class="rp-sub"><%= stats.activeCount ? 'Tenés ' + stats.activeCount + ' entrega(s) por hacer.' : 'No tenés entregas pendientes ahora.' %></p>
+
+    <% if (stats.state.needsReturn) { %>
+    <section class="rp-card rp-hero">
+        <h2><i class="fa-solid fa-flag-checkered"></i> REGRESAR A FERUMI</h2>
+        <p>Terminaste todas las entregas. Volvé al local y confirmá tu regreso.</p>
+        <a class="rp-btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<%= route.store.lat %>,<%= route.store.lng %>&travelmode=driving"><i class="fa-solid fa-route"></i> Navegar hasta Ferumi</a>
+        <form method="POST" action="/reparto/regreso"><button class="rp-btn ok" type="submit"><i class="fa-solid fa-store"></i> Ya llegué a Ferumi</button></form>
+    </section>
+    <% } else if (stats.state.completed) { %>
+    <section class="rp-card rp-hero" style="text-align:center">
+        <h2 style="font-size:1.4rem">¡JORNADA COMPLETADA!</h2>
+        <p>Entregaste todo y regresaste al local. Revisá tu dinero en Ganancias.</p>
+        <a class="rp-btn ghost" href="/reparto/ganancias"><i class="fa-solid fa-sack-dollar"></i> Ver mis ganancias</a>
+    </section>
+    <% } %>
+
+    <div class="rp-tiles">
+        <div class="rp-tile hl"><div class="k">Por entregar</div><div class="v"><%= stats.activeCount %></div></div>
+        <div class="rp-tile"><div class="k">Entregadas hoy</div><div class="v"><%= deliveredToday %></div></div>
+        <div class="rp-tile"><div class="k">Efectivo a entregar</div><div class="v sm"><%= gs(stats.finance.toHandOver) %></div></div>
+        <div class="rp-tile"><div class="k">Ganancia sin liquidar</div><div class="v sm"><%= gs(stats.finance.earningsPending) %></div></div>
+    </div>
+
+    <% if (next) { %>
+    <section class="rp-card">
+        <h2><i class="fa-solid fa-location-arrow" style="color:var(--p)"></i> Siguiente entrega</h2>
+        <div class="rp-stop" style="margin:0;border:0;padding:0;grid-template-columns:38px 1fr auto">
+            <div class="rp-seq <%= next.seq ? '' : 'off' %>"><%= next.seq || '?' %></div>
+            <div><div class="who"><%= next.customer %></div><div class="meta"><%= next.address || next.city %></div></div>
+            <div class="amt"><span class="rp-chip <%= next.status %>"><%= next.statusLabel %></span></div>
+        </div>
+        <% if (next.pending > 0) { %><div class="rp-collect"><span>Cobrar al entregar</span><strong><%= gs(next.pending) %></strong></div>
+        <% } else { %><div class="rp-collect paid"><strong style="font-size:1.05rem">Todo pagado · no cobrar</strong></div><% } %>
+        <a class="rp-btn" href="/reparto/pedidos/<%= next.id %>"><i class="fa-solid fa-box-open"></i> Abrir pedido</a>
+        <% if (next.navUrl) { %><a class="rp-btn ghost" target="_blank" rel="noopener" href="<%= next.navUrl %>"><i class="fa-solid fa-diamond-turn-right"></i> Navegar</a><% } %>
+    </section>
+    <a class="rp-btn ghost" href="/reparto/mapa"><i class="fa-solid fa-map-location-dot"></i> Ver mapa y ruta completa</a>
+    <% } else if (!stats.state.needsReturn && !stats.state.completed) { %>
+    <section class="rp-card" style="text-align:center">
+        <h2>Sin entregas asignadas</h2>
+        <p class="rp-sub" style="margin:0">Cuando el administrador te asigne pedidos van a aparecer acá.</p>
+        <button class="rp-btn ghost" type="button" onclick="location.reload()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+    </section>
+    <% } %>
+</main>
+<%- include('./_foot.html') %>
+</body>
+</html>

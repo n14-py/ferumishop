@@ -2,24 +2,33 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title><%= title %> · Ferumi Delivery</title>
+    <title><%= title %> · Delivery · Panel FERUMI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/admin.css">
     <link rel="stylesheet" href="/css/delivery-admin.css">
+    <style>body { background-color: #fbf3fb; } .admin-header { display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 20px rgba(0,0,0,0.04); } .header-title { font-weight: 800; color: var(--admin-primary-dark); margin: 0; font-size: 1.15rem; }</style>
 </head>
-<body class="dl">
-<div class="dl-shell">
-    <nav class="dl-nav" aria-label="Navegación de Delivery">
-        <div class="dl-brand">FERUMI <span>DELIVERY</span></div>
-        <a href="/admin/delivery" class="<%= section === 'panel' ? 'active' : '' %>"><i class="fa-solid fa-gauge-high fa-fw"></i> Panel y pedidos</a>
-        <% if (perms.print) { %><a href="/logistica/delivery/termica/pendientes" target="_blank" rel="noopener"><i class="fa-solid fa-print fa-fw"></i> Impresión térmica</a><% } %>
-        <a href="/admin/delivery/liquidaciones" class="<%= section === 'liquidaciones' ? 'active' : '' %>"><i class="fa-solid fa-hand-holding-dollar fa-fw"></i> Liquidaciones</a>
-        <% if (perms.config) { %><a href="/admin/delivery/configuracion" class="<%= section === 'configuracion' ? 'active' : '' %>"><i class="fa-solid fa-sliders fa-fw"></i> Configuración</a><% } %>
-        <span class="spacer"></span>
-        <a href="/admin/caja"><i class="fa-solid fa-cart-plus fa-fw"></i> Nueva venta (Caja)</a>
-        <a href="/admin/dashboard"><i class="fa-solid fa-arrow-left fa-fw"></i> Admin principal</a>
-    </nav>
-    <main class="dl-main">
-        <% if (locals.success) { %><div class="dl-flash ok" role="status"><%= success %></div><% } %>
-        <% if (locals.error) { %><div class="dl-flash err" role="alert"><%= error %></div><% } %>
+<body>
+<div class="admin-wrapper">
+    <%- include('../partials/sidebar.html', { path: '/admin/delivery' }) %>
+    <div class="main-content-wrapper">
+        <header class="admin-header bg-white px-3 py-3 sticky-top">
+            <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
+            <h1 class="header-title">Delivery</h1>
+            <div style="width: 24px;"></div>
+        </header>
+        <main class="main-content p-3 p-md-4">
+            <div class="dl-page">
+                <nav class="dl-tabs" aria-label="Secciones de Delivery">
+                    <a href="/admin/delivery" class="<%= section === 'panel' ? 'active' : '' %>"><i class="fa-solid fa-gauge-high"></i> Panel y pedidos</a>
+                    <% if (perms.drivers) { %><a href="/admin/delivery/repartidores" class="<%= section === 'repartidores' ? 'active' : '' %>"><i class="fa-solid fa-motorcycle"></i> Repartidores</a><% } %>
+                    <a href="/admin/delivery/liquidaciones" class="<%= section === 'liquidaciones' ? 'active' : '' %>"><i class="fa-solid fa-hand-holding-dollar"></i> Liquidaciones</a>
+                    <% if (perms.config) { %><a href="/admin/delivery/configuracion" class="<%= section === 'configuracion' ? 'active' : '' %>"><i class="fa-solid fa-sliders"></i> Tarifas y ajustes</a><% } %>
+                    <% if (perms.print) { %><a href="/logistica/delivery/termica/pendientes" target="_blank" rel="noopener"><i class="fa-solid fa-print"></i> Impresión térmica</a><% } %>
+                    <a href="/admin/caja"><i class="fa-solid fa-cart-plus"></i> Nueva venta</a>
+                </nav>
+                <% if (locals.success) { %><div class="dl-flash ok" role="status"><%= success %></div><% } %>
+                <% if (locals.error) { %><div class="dl-flash err" role="alert"><%= error %></div><% } %>

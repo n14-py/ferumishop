@@ -3111,7 +3111,7 @@ require('./routes/whatsapp')(app, {
 
 require('./routes/drop001')(app, { requireAdmin, upload });
 
-require('./routes/delivery')(app, { Product, Transaction });
+require('./routes/delivery')(app, { Product, Transaction, SiteConfig, upload });
 
 // Manejador de error 404 (Página no encontrada)
 app.use((req, res, next) => {

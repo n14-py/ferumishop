@@ -1,0 +1,42 @@
+<%- include('./_head.html', { title: 'Repartidores' }) %>
+<h1 class="dl-h1">Repartidores</h1>
+<p class="dl-sub">Cuentas propias para la app del celular. Cada repartidor solo ve los pedidos que se le asignan.</p>
+
+<div class="row g-3">
+    <div class="col-lg-7 order-lg-2">
+        <div class="dl-card">
+            <h2>Nuevo repartidor</h2>
+            <form method="POST" action="/admin/delivery/repartidores" class="row g-2" autocomplete="off" data-once>
+                <div class="col-12 col-md-6"><label class="form-label" for="nd-name">Nombre</label><input id="nd-name" class="form-control" type="text" name="name" maxlength="80" required></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="nd-phone">Teléfono</label><input id="nd-phone" class="form-control" type="tel" name="phone" maxlength="30" inputmode="tel"></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="nd-user">Usuario</label><input id="nd-user" class="form-control" type="text" name="username" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="ej. juan.perez"></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="nd-pass">Contraseña (mín. 8)</label>
+                    <div class="dl-copy"><input id="nd-pass" class="form-control" type="text" name="password" minlength="8" maxlength="100" required autocomplete="new-password"><button class="btn btn-outline-primary" type="button" id="genPass">Generar</button></div></div>
+                <div class="col-12"><label class="form-label" for="nd-notes">Notas internas</label><input id="nd-notes" class="form-control" type="text" name="notes" maxlength="300"></div>
+                <div class="col-12"><button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-user-plus"></i> Crear cuenta</button></div>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-5 order-lg-1">
+        <% if (!drivers.length) { %><div class="dl-card">Todavía no creaste repartidores.</div><% } %>
+        <% drivers.forEach((d) => { %>
+        <a class="dl-order text-decoration-none text-reset mb-2" href="/admin/delivery/repartidores/<%= d._id %>" style="grid-template-columns:1fr auto">
+            <div>
+                <div class="who fw-bold"><%= d.name %> <span class="dl-badge <%= d.active ? 'activa' : 'inactiva' %> ms-1"><%= d.active ? 'Activo' : 'Inactivo' %></span></div>
+                <div class="meta">@<%= d.username %><%= d.phone ? ' · ' + d.phone : '' %></div>
+                <div class="meta"><%= activeCounts[String(d._id)] || 0 %> en curso · <%= deliveredCounts[String(d._id)] || 0 %> entregadas</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-muted align-self-center"></i>
+        </a>
+        <% }) %>
+    </div>
+</div>
+<script>
+    document.getElementById('genPass').addEventListener('click', function () {
+        var chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        var bytes = new Uint32Array(10);
+        crypto.getRandomValues(bytes);
+        document.getElementById('nd-pass').value = Array.from(bytes).map(function (b) { return chars[b % chars.length]; }).join('');
+    });
+</script>
+<%- include('./_foot.html') %>

@@ -1,0 +1,84 @@
+<%- include('./_head.html', { title: driver.name }) %>
+<a href="/admin/delivery/repartidores" class="d-inline-block mb-2 fw-bold text-decoration-none"><i class="fa-solid fa-chevron-left"></i> Repartidores</a>
+<h1 class="dl-h1"><%= driver.name %> <span class="dl-badge <%= driver.active ? 'activa' : 'inactiva' %> align-middle"><%= driver.active ? 'Activo' : 'Inactivo' %></span></h1>
+<p class="dl-sub">Usuario <strong>@<%= driver.username %></strong><%= driver.lastLoginAt ? ' · último ingreso ' + fmt(driver.lastLoginAt) : ' · todavía no ingresó' %></p>
+
+<div class="dl-stats">
+    <div class="dl-stat"><div class="k">Entregas realizadas</div><div class="v"><%= finance.delivered %></div></div>
+    <div class="dl-stat"><div class="k">Total cobrado</div><div class="v sm"><%= gs(finance.collectedTotal) %></div></div>
+    <div class="dl-stat"><div class="k">Efectivo / Transferencia</div><div class="v sm"><%= gs(finance.cashCollected) %> / <%= gs(finance.transferCollected) %></div></div>
+    <div class="dl-stat hl"><div class="k">Ganancias acumuladas</div><div class="v sm"><%= gs(finance.earningsTotal) %></div></div>
+    <div class="dl-stat warn"><div class="k">Ganancia sin liquidar</div><div class="v sm"><%= gs(finance.earningsPending) %></div></div>
+    <div class="dl-stat warn"><div class="k">Efectivo en su poder</div><div class="v sm"><%= gs(finance.cashHeld) %></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="dl-card h-100">
+            <h2>Datos de la cuenta</h2>
+            <form method="POST" action="/admin/delivery/repartidores/<%= driver._id %>/editar" class="row g-2" data-once>
+                <div class="col-12"><label class="form-label" for="ed-name">Nombre</label><input id="ed-name" class="form-control" type="text" name="name" value="<%= driver.name %>" maxlength="80" required></div>
+                <div class="col-12"><label class="form-label" for="ed-phone">Teléfono</label><input id="ed-phone" class="form-control" type="tel" name="phone" value="<%= driver.phone %>" maxlength="30"></div>
+                <div class="col-12"><label class="form-label" for="ed-notes">Notas internas</label><input id="ed-notes" class="form-control" type="text" name="notes" value="<%= driver.notes %>" maxlength="300"></div>
+                <div class="col-12"><button class="btn btn-primary w-100" type="submit">Guardar cambios</button></div>
+            </form>
+            <hr>
+            <form method="POST" action="/admin/delivery/repartidores/<%= driver._id %>/estado" data-once onsubmit="return confirm('<%= driver.active ? '¿Desactivar la cuenta? Se cierra su sesión.' : '¿Activar la cuenta?' %>')">
+                <input type="hidden" name="active" value="<%= driver.active ? '0' : '1' %>">
+                <button class="btn <%= driver.active ? 'btn-outline-danger' : 'btn-success' %> w-100" type="submit"><%= driver.active ? 'Desactivar cuenta' : 'Activar cuenta' %></button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="dl-card h-100">
+            <h2>Restablecer contraseña</h2>
+            <p class="small text-muted">Cierra la sesión del repartidor en todos sus dispositivos. Compartile la nueva clave de forma privada.</p>
+            <form method="POST" action="/admin/delivery/repartidores/<%= driver._id %>/clave" class="row g-2" autocomplete="off" data-once>
+                <div class="col-12"><div class="dl-copy"><input id="rp-pass" class="form-control" type="text" name="password" minlength="8" maxlength="100" placeholder="Nueva contraseña (mín. 8)" required autocomplete="new-password"><button class="btn btn-outline-primary" type="button" id="genPass">Generar</button></div></div>
+                <div class="col-12"><button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-key"></i> Restablecer</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="dl-card mt-3">
+    <h2>Entregas en curso</h2>
+    <% if (!active.length) { %><p class="dl-sub mb-0">No tiene pedidos asignados en curso.</p><% } %>
+    <ul class="dl-list">
+        <% active.forEach((o) => { %>
+        <li><a href="/admin/delivery/pedidos/<%= o._id %>" class="text-decoration-none fw-bold"><%= o.number %></a> · <%= o.customerName %> · <%= o.city %> <span class="dl-badge <%= o.logisticsStatus %> ms-1"><%= statusLabels[o.logisticsStatus] %></span></li>
+        <% }) %>
+    </ul>
+</div>
+
+<div class="dl-card">
+    <h2>Historial de entregas</h2>
+    <% if (!history.length) { %><p class="dl-sub mb-0">Todavía no hay entregas.</p><% } %>
+    <ul class="dl-list">
+        <% history.forEach((o) => { %>
+        <li><a href="/admin/delivery/pedidos/<%= o._id %>" class="text-decoration-none fw-bold"><%= o.number %></a> · <%= o.customerName %> <span class="dl-badge <%= o.logisticsStatus %> ms-1"><%= statusLabels[o.logisticsStatus] %></span>
+            <div class="when"><%= fmt(o.closedAt || o.deliveredAt || o.updatedAt) %> · <%= gs(o.totalAmount) %><%= o.driverEarning != null ? ' · ganancia ' + gs(o.driverEarning) : '' %><%= o.earningSettlementId ? ' · liquidada' : '' %></div></li>
+        <% }) %>
+    </ul>
+</div>
+
+<div class="dl-card">
+    <h2>Liquidaciones</h2>
+    <% if (!finance.settlements.length) { %><p class="dl-sub mb-0">Sin liquidaciones.</p><% } %>
+    <ul class="dl-list">
+        <% finance.settlements.forEach((s) => { %>
+        <li><strong><%= s.number %></strong> <span class="dl-badge <%= s.status === 'aprobada' ? 'aprobada' : s.status === 'rechazada' ? 'rechazada' : 'pendiente' %> ms-1"><%= s.status %></span>
+            <div class="when"><%= fmt(s.requestedAt) %> · ganancia <%= gs(s.earningsAmount) %> · declaró <%= gs(s.declaredTransferAmount) %></div></li>
+        <% }) %>
+    </ul>
+    <a class="btn btn-outline-primary w-100 mt-2" href="/admin/delivery/liquidaciones">Ir a Liquidaciones</a>
+</div>
+<script>
+    document.getElementById('genPass').addEventListener('click', function () {
+        var chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        var bytes = new Uint32Array(10);
+        crypto.getRandomValues(bytes);
+        document.getElementById('rp-pass').value = Array.from(bytes).map(function (b) { return chars[b % chars.length]; }).join('');
+    });
+</script>
+<%- include('./_foot.html') %>

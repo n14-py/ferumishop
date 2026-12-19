@@ -1,65 +1,95 @@
-<%- include('./_head.html', { title: 'Configuración' }) %>
-<h1>Configuración de Delivery</h1>
-<p class="dl-sub">Tarifas por ciudad o zona y cuánto de cada delivery corresponde al repartidor.</p>
+<%- include('./_head.html', { title: 'Tarifas y ajustes' }) %>
+<h1 class="dl-h1">Tarifas y ajustes</h1>
+<p class="dl-sub">Tarifas por ciudad o zona, ganancia del repartidor y enlaces operativos.</p>
 
-<div class="dl-panel">
-    <h2>Ganancia del repartidor por entrega</h2>
-    <form class="dl-form" method="POST" action="/admin/delivery/configuracion/ajustes">
-        <div class="two">
-            <select name="driverShareMode" aria-label="Tipo de ganancia">
-                <option value="percent" <%= settings.driverShareMode === 'percent' ? 'selected' : '' %>>Porcentaje del delivery cobrado</option>
-                <option value="fixed" <%= settings.driverShareMode === 'fixed' ? 'selected' : '' %>>Monto fijo por entrega (Gs.)</option>
-            </select>
-            <input type="number" name="driverShareValue" min="0" step="1" value="<%= settings.driverShareValue %>" required aria-label="Valor">
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="dl-card h-100">
+            <h2><i class="fa-solid fa-print text-primary"></i> Pantalla de impresión térmica</h2>
+            <p class="small text-muted">Pegá esta dirección en el navegador de la impresora. No pide contraseña, es independiente de la cola clásica y muestra solo pedidos de delivery pendientes.</p>
+            <div class="dl-copy">
+                <input class="form-control" type="text" readonly value="<%= thermalUrl %>" id="thermalUrl" aria-label="Enlace de impresión térmica">
+                <button class="btn btn-outline-primary" type="button" data-copy="#thermalUrl">Copiar</button>
+            </div>
+            <a class="btn btn-primary w-100 mt-2" href="/logistica/delivery/termica/pendientes" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir pantalla de impresión</a>
         </div>
-        <p class="dl-sub" style="margin:0">El resto del delivery queda para Ferumi. Una tarifa con ganancia propia (abajo) tiene prioridad. Se aplica a las entregas que se confirmen desde ahora.</p>
-        <button class="dl-btn" type="submit">Guardar</button>
-    </form>
-</div>
-
-<div class="dl-panel">
-    <h2>Nueva tarifa</h2>
-    <form class="dl-form" method="POST" action="/admin/delivery/configuracion/zonas">
-        <div class="two">
-            <input type="text" name="city" maxlength="80" placeholder="Ciudad (ej. Capiatá)" required>
-            <input type="text" name="area" maxlength="80" placeholder="Barrio o zona (opcional)">
+    </div>
+    <div class="col-lg-6">
+        <div class="dl-card h-100">
+            <h2><i class="fa-solid fa-motorcycle text-primary"></i> App del repartidor y Mapbox</h2>
+            <p class="small text-muted">Los repartidores ingresan desde su celular con el usuario y la contraseña que les crees en la pestaña Repartidores.</p>
+            <div class="dl-copy">
+                <input class="form-control" type="text" readonly value="<%= repartoUrl %>" id="repartoUrl" aria-label="Enlace de la app del repartidor">
+                <button class="btn btn-outline-primary" type="button" data-copy="#repartoUrl">Copiar</button>
+            </div>
+            <p class="small mt-3 mb-0">
+                <% if (mapbox.configured && mapbox.public) { %><span class="dl-badge activa">Mapbox activo</span> Mapa y rutas optimizadas con tráfico disponibles.
+                <% } else if (mapbox.configured) { %><span class="dl-badge pendiente">Mapbox parcial</span> El token configurado no es público (<code>pk.</code>): las rutas se calculan, pero el mapa no se muestra.
+                <% } else { %><span class="dl-badge inactiva">Mapbox sin configurar</span> Definí la variable de entorno <code>MAPBOX_ACCESS_TOKEN</code> (token público <code>pk.</code>) en el servidor. Mientras tanto, la ruta se ordena por distancia.<% } %>
+                <br>El punto de salida y regreso es la ubicación del local en <a href="/admin/configuracion">Ajustes de tienda</a>.
+            </p>
         </div>
-        <div class="two">
-            <input type="number" name="price" min="0" step="1" placeholder="Precio al cliente (Gs.)" required>
-            <input type="number" name="driverPay" min="0" step="1" placeholder="Ganancia del repartidor (Gs., opcional)">
-        </div>
-        <label style="font-size:.9rem"><input type="checkbox" name="special" style="width:auto"> Precio especial</label>
-        <input type="text" name="notes" maxlength="200" placeholder="Notas (opcional)">
-        <button class="dl-btn" type="submit">Agregar tarifa</button>
-    </form>
-</div>
-
-<div class="dl-panel">
-    <h2>Tarifas</h2>
-    <% if (!zones.length) { %><p class="dl-sub">Todavía no cargaste tarifas. Mientras tanto, el costo se escribe a mano al registrar la venta.</p><% } %>
-    <div class="dl-rows">
-    <% zones.forEach((z) => { %>
-        <div class="dl-row" style="grid-template-columns: 1fr auto">
-            <form class="dl-form" method="POST" action="/admin/delivery/configuracion/zonas">
-                <input type="hidden" name="id" value="<%= z._id %>">
-                <div class="two">
-                    <input type="text" name="city" value="<%= z.city %>" maxlength="80" required aria-label="Ciudad">
-                    <input type="text" name="area" value="<%= z.area %>" maxlength="80" aria-label="Zona">
-                </div>
-                <div class="two">
-                    <input type="number" name="price" value="<%= z.price %>" min="0" required aria-label="Precio">
-                    <input type="number" name="driverPay" value="<%= z.driverPay == null ? '' : z.driverPay %>" min="0" placeholder="Repartidor" aria-label="Ganancia repartidor">
-                </div>
-                <label style="font-size:.9rem"><input type="checkbox" name="special" style="width:auto" <%= z.special ? 'checked' : '' %>> Precio especial</label>
-                <input type="hidden" name="notes" value="<%= z.notes %>">
-                <button class="dl-btn ghost" type="submit">Guardar cambios</button>
-            </form>
-            <form method="POST" action="/admin/delivery/configuracion/zonas/<%= z._id %>/estado">
-                <span class="dl-badge <%= z.active ? 'pagado' : 'cancelado' %>"><%= z.active ? 'Activa' : 'Inactiva' %></span>
-                <button class="dl-btn ghost" type="submit"><%= z.active ? 'Desactivar' : 'Activar' %></button>
-            </form>
-        </div>
-    <% }) %>
     </div>
 </div>
+
+<div class="dl-card mt-3">
+    <h2>Ganancia del repartidor por entrega</h2>
+    <form method="POST" action="/admin/delivery/configuracion/ajustes" class="row g-2" data-once>
+        <div class="col-12 col-md-6"><select class="form-select" name="driverShareMode" aria-label="Tipo de ganancia">
+            <option value="percent" <%= settings.driverShareMode === 'percent' ? 'selected' : '' %>>Porcentaje del delivery cobrado</option>
+            <option value="fixed" <%= settings.driverShareMode === 'fixed' ? 'selected' : '' %>>Monto fijo por entrega (Gs.)</option>
+        </select></div>
+        <div class="col-12 col-md-6"><input class="form-control" type="number" inputmode="numeric" name="driverShareValue" min="0" step="1" value="<%= settings.driverShareValue %>" required aria-label="Valor"></div>
+        <div class="col-12"><p class="dl-sub mb-2">El resto del delivery queda para Ferumi. Una tarifa con ganancia propia (abajo) tiene prioridad. Se aplica a las entregas que se confirmen desde ahora.</p>
+        <button class="btn btn-primary w-100" type="submit">Guardar</button></div>
+    </form>
+</div>
+
+<div class="dl-card">
+    <h2>Nueva tarifa</h2>
+    <form method="POST" action="/admin/delivery/configuracion/zonas" class="row g-2" data-once>
+        <div class="col-12 col-md-6"><input class="form-control" type="text" name="city" maxlength="80" placeholder="Ciudad (ej. Capiatá)" required></div>
+        <div class="col-12 col-md-6"><input class="form-control" type="text" name="area" maxlength="80" placeholder="Barrio o zona (opcional)"></div>
+        <div class="col-12 col-md-6"><input class="form-control" type="number" inputmode="numeric" name="price" min="0" step="1" placeholder="Precio al cliente (Gs.)" required></div>
+        <div class="col-12 col-md-6"><input class="form-control" type="number" inputmode="numeric" name="driverPay" min="0" step="1" placeholder="Ganancia del repartidor (Gs., opcional)"></div>
+        <div class="col-12 col-md-6"><input class="form-control" type="text" name="notes" maxlength="200" placeholder="Notas (opcional)"></div>
+        <div class="col-12 col-md-6 d-flex align-items-center"><div class="form-check"><input class="form-check-input" type="checkbox" name="special" id="newSpecial"><label class="form-check-label" for="newSpecial">Precio especial</label></div></div>
+        <div class="col-12"><button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-plus"></i> Agregar tarifa</button></div>
+    </form>
+</div>
+
+<div class="dl-card">
+    <h2>Tarifas cargadas</h2>
+    <% if (!zones.length) { %><p class="dl-sub mb-0">Todavía no cargaste tarifas. Mientras tanto, el costo se escribe a mano al registrar la venta.</p><% } %>
+    <% zones.forEach((z) => { %>
+    <div class="dl-zone <%= z.active ? '' : 'off' %>">
+        <form method="POST" action="/admin/delivery/configuracion/zonas" class="row g-2" data-once>
+            <input type="hidden" name="id" value="<%= z._id %>">
+            <input type="hidden" name="notes" value="<%= z.notes %>">
+            <div class="col-6"><label class="form-label">Ciudad</label><input class="form-control" type="text" name="city" value="<%= z.city %>" maxlength="80" required></div>
+            <div class="col-6"><label class="form-label">Zona</label><input class="form-control" type="text" name="area" value="<%= z.area %>" maxlength="80"></div>
+            <div class="col-6"><label class="form-label">Precio</label><input class="form-control" type="number" inputmode="numeric" name="price" value="<%= z.price %>" min="0" required></div>
+            <div class="col-6"><label class="form-label">Repartidor</label><input class="form-control" type="number" inputmode="numeric" name="driverPay" value="<%= z.driverPay == null ? '' : z.driverPay %>" min="0" placeholder="Auto"></div>
+            <div class="col-12 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="special" id="sp-<%= z._id %>" <%= z.special ? 'checked' : '' %>><label class="form-check-label" for="sp-<%= z._id %>">Precio especial</label></div>
+                <span class="dl-badge <%= z.active ? 'activa' : 'inactiva' %>"><%= z.active ? 'Activa' : 'Inactiva' %></span>
+            </div>
+            <div class="col-6"><button class="btn btn-outline-primary w-100" type="submit">Guardar</button></div>
+            <div class="col-6"><button class="btn btn-outline-secondary w-100" type="submit" form="toggle-<%= z._id %>"><%= z.active ? 'Desactivar' : 'Activar' %></button></div>
+        </form>
+        <form id="toggle-<%= z._id %>" method="POST" action="/admin/delivery/configuracion/zonas/<%= z._id %>/estado"></form>
+    </div>
+    <% }) %>
+</div>
+<script>
+    document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var input = document.querySelector(btn.dataset.copy);
+            input.select();
+            (navigator.clipboard ? navigator.clipboard.writeText(input.value) : Promise.reject()).catch(function () { document.execCommand('copy'); });
+            btn.textContent = 'Copiado';
+            setTimeout(function () { btn.textContent = 'Copiar'; }, 1500);
+        });
+    });
+</script>
 <%- include('./_foot.html') %>

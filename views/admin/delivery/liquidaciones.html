@@ -1,39 +1,43 @@
 <%- include('./_head.html', { title: 'Liquidaciones' }) %>
-<h1>Liquidaciones de repartidores</h1>
+<h1 class="dl-h1">Liquidaciones de repartidores</h1>
 <p class="dl-sub">Una liquidación pendiente <strong>no afecta la caja</strong>. Al aprobarla se registra un único egreso por la remuneración del repartidor. Los cobros ya figuran como ingreso desde que se recibieron.</p>
 
-<% if (!settlements.length) { %><div class="dl-panel">Todavía no hay liquidaciones solicitadas.</div><% } %>
-<div class="dl-rows">
+<% if (!settlements.length) { %><div class="dl-card">Todavía no hay liquidaciones solicitadas.</div><% } %>
 <% settlements.forEach((s) => { const expected = Math.max(0, s.cashHeldAmount - s.earningsAmount); %>
-    <div class="dl-panel">
-        <h2><%= s.number %> · <%= driverNames[String(s.driverId)] || 'Repartidor' %>
-            <span class="dl-badge <%= s.status === 'aprobada' ? 'pagado' : s.status === 'rechazada' ? 'cancelado' : 'pendiente' %>"><%= s.status %></span></h2>
-        <dl class="dl-kv">
-            <dt>Solicitada</dt><dd><%= fmt(s.requestedAt) %></dd>
-            <dt>Entregas incluidas</dt><dd><%= s.orderIds.length %> · cobros en efectivo: <%= s.paymentIds.length %></dd>
-            <dt>Ganancia del repartidor</dt><dd><%= gs(s.earningsAmount) %> <small>(egreso al aprobar)</small></dd>
-            <dt>Efectivo en su poder</dt><dd><%= gs(s.cashHeldAmount) %></dd>
-            <dt>Debería transferir</dt><dd><%= gs(expected) %></dd>
-            <dt>Declaró transferir</dt><dd><%= gs(s.declaredTransferAmount) %> · <%= s.transferMethod || '—' %><%= s.transferDate ? ' · ' + fmt(s.transferDate) : '' %>
-                <% if (s.declaredTransferAmount !== expected) { %><span class="dl-badge parcial">Diferencia <%= gs(Math.abs(s.declaredTransferAmount - expected)) %></span><% } %></dd>
-            <% if (s.receiptUrl) { %><dt>Comprobante</dt><dd><a href="<%= s.receiptUrl %>" target="_blank" rel="noopener noreferrer">Ver</a></dd><% } %>
-            <% if (s.note) { %><dt>Observación</dt><dd><%= s.note %></dd><% } %>
-            <% if (s.decidedBy) { %><dt>Resolución</dt><dd><%= s.decidedBy.name %> · <%= fmt(s.decidedAt) %><%= s.decisionNote ? ' · ' + s.decisionNote : '' %></dd><% } %>
-            <% if (s.expenseTransactionId) { %><dt>Egreso en caja</dt><dd>Mov. <%= String(s.expenseTransactionId).slice(-6) %></dd><% } %>
-        </dl>
-        <% if (s.status === 'pendiente' && perms.settlements) { %>
-        <div class="dl-grid2" style="margin-top:12px">
-            <form class="dl-form" method="POST" action="/admin/delivery/liquidaciones/<%= s._id %>/aprobar" onsubmit="return confirm('Se registrará un egreso de <%= gs(s.earningsAmount) %> en la caja. ¿Aprobar?')">
-                <input type="text" name="note" maxlength="300" placeholder="Nota (opcional)">
-                <button class="dl-btn ok" type="submit">Aprobar y registrar egreso</button>
-            </form>
-            <form class="dl-form" method="POST" action="/admin/delivery/liquidaciones/<%= s._id %>/rechazar">
-                <input type="text" name="note" maxlength="300" placeholder="Motivo del rechazo (obligatorio)" required>
-                <button class="dl-btn danger" type="submit">Rechazar</button>
+<div class="dl-card">
+    <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-2">
+        <h2 class="mb-0"><%= s.number %> · <%= driverNames[String(s.driverId)] || 'Repartidor' %></h2>
+        <span class="dl-badge <%= s.status === 'aprobada' ? 'aprobada' : s.status === 'rechazada' ? 'rechazada' : 'pendiente' %>"><%= s.status %></span>
+    </div>
+    <dl class="dl-kv">
+        <dt>Solicitada</dt><dd><%= fmt(s.requestedAt) %></dd>
+        <dt>Incluye</dt><dd><%= s.orderIds.length %> entrega(s) · <%= s.paymentIds.length %> cobro(s) en efectivo</dd>
+        <dt>Ganancia</dt><dd><%= gs(s.earningsAmount) %> <small class="text-muted">(egreso al aprobar)</small></dd>
+        <dt>Efectivo en su poder</dt><dd><%= gs(s.cashHeldAmount) %></dd>
+        <dt>Debería transferir</dt><dd><%= gs(expected) %></dd>
+        <dt>Declaró transferir</dt><dd><%= gs(s.declaredTransferAmount) %> · <%= s.transferMethod || '—' %><%= s.transferDate ? ' · ' + fmt(s.transferDate) : '' %>
+            <% if (s.declaredTransferAmount !== expected) { %><span class="dl-badge parcial ms-1">Diferencia <%= gs(Math.abs(s.declaredTransferAmount - expected)) %></span><% } %></dd>
+        <% if (s.receiptUrl) { %><dt>Comprobante</dt><dd><a href="<%= s.receiptUrl %>" target="_blank" rel="noopener noreferrer">Ver comprobante</a></dd><% } %>
+        <% if (s.note) { %><dt>Observación</dt><dd><%= s.note %></dd><% } %>
+        <% if (s.decidedBy) { %><dt>Resolución</dt><dd><%= s.decidedBy.name %> · <%= fmt(s.decidedAt) %><%= s.decisionNote ? ' · ' + s.decisionNote : '' %></dd><% } %>
+        <% if (s.expenseTransactionId) { %><dt>Egreso en caja</dt><dd>Mov. <%= String(s.expenseTransactionId).slice(-6) %></dd><% } %>
+    </dl>
+    <% if (s.status === 'pendiente' && perms.settlements) { %>
+    <div class="row g-3 mt-1">
+        <div class="col-12 col-md-6">
+            <form method="POST" action="/admin/delivery/liquidaciones/<%= s._id %>/aprobar" onsubmit="return confirm('Se registrará un egreso de <%= gs(s.earningsAmount) %> en la caja. ¿Aprobar?')" data-once>
+                <input class="form-control mb-2" type="text" name="note" maxlength="300" placeholder="Nota (opcional)">
+                <button class="btn btn-success w-100" type="submit"><i class="fa-solid fa-check"></i> Aprobar y registrar egreso</button>
             </form>
         </div>
-        <% } %>
+        <div class="col-12 col-md-6">
+            <form method="POST" action="/admin/delivery/liquidaciones/<%= s._id %>/rechazar" data-once>
+                <input class="form-control mb-2" type="text" name="note" maxlength="300" placeholder="Motivo del rechazo (obligatorio)" required>
+                <button class="btn btn-outline-danger w-100" type="submit"><i class="fa-solid fa-xmark"></i> Rechazar</button>
+            </form>
+        </div>
     </div>
-<% }) %>
+    <% } %>
 </div>
+<% }) %>
 <%- include('./_foot.html') %>
