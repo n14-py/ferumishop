@@ -42,7 +42,10 @@
 </div>
 
 <div class="dl-card mt-3">
-    <h2>Entregas en curso</h2>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h2 class="mb-0">Entregas en curso</h2>
+        <button type="button" class="btn btn-outline-primary btn-sm fw-bold" data-copy-mapeo="<%= driver._id %>"><i class="fa-regular fa-copy"></i> Copiar mapeo de <%= driver.name %></button>
+    </div>
     <% if (!active.length) { %><p class="dl-sub mb-0">No tiene pedidos asignados en curso.</p><% } %>
     <ul class="dl-list">
         <% active.forEach((o) => { %>
@@ -81,4 +84,5 @@
         document.getElementById('rp-pass').value = Array.from(bytes).map(function (b) { return chars[b % chars.length]; }).join('');
     });
 </script>
+<script src="/js/delivery-mapeo.js" defer></script>
 <%- include('./_foot.html') %>

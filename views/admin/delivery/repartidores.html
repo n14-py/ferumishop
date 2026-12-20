@@ -28,6 +28,7 @@
             </div>
             <i class="fa-solid fa-chevron-right text-muted align-self-center"></i>
         </a>
+        <button type="button" class="btn btn-outline-primary btn-sm fw-bold w-100 mb-3" data-copy-mapeo="<%= d._id %>"><i class="fa-regular fa-copy"></i> Copiar mapeo de <%= d.name %></button>
         <% }) %>
     </div>
 </div>
@@ -39,4 +40,5 @@
         document.getElementById('nd-pass').value = Array.from(bytes).map(function (b) { return chars[b % chars.length]; }).join('');
     });
 </script>
+<script src="/js/delivery-mapeo.js" defer></script>
 <%- include('./_foot.html') %>

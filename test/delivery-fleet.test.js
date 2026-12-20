@@ -635,3 +635,49 @@ test('administración: crear repartidores y asignar requiere permisos; el operad
     assert.match(config.text, /logistica\/delivery\/termica\/pendientes/);
     assert.match(config.text, /MAPBOX_ACCESS_TOKEN/);
 });
+
+test('copiar mapeo: texto plano por repartidor con todas las entregas en curso y sin inventar datos', async () => {
+    const driver = await makeDriver('Mapeo Rep');
+    const empty = await makeDriver('Sin Pedidos');
+    const first = (await makeOrder({ customerName: 'Damaris Oregg', customerPhone: '0985998684', city: 'Capiatá', address: 'Ruta 1 km 21', location: '-25.3552,-57.4454', notes: 'Portón negro', paymentMode: 'productos_pagados', method: 'transferencia' })).order;
+    const second = (await makeOrder({ customerName: 'Sin Mapa', location: 'frente a la plaza', address: 'Barrio Nuevo', notes: '' })).order;
+    const delivered = (await makeOrder({ customerName: 'Ya Entregado' })).order;
+    const other = await makeDriver('Otro Rep');
+    const foreign = (await makeOrder({ customerName: 'De Otro' })).order;
+    await fleet.assignOrders([first._id, second._id, delivered._id], driver._id, admin);
+    await fleet.assignOrders([foreign._id], other._id, admin);
+    await fleet.driverSetStatus(driver, delivered._id, 'llego');
+    await fleet.driverConfirmDelivery(driver, delivered._id, { key: 'mapeo-1', productos: { amount: 100000, method: 'efectivo' }, delivery: { amount: 20000, method: 'efectivo' } });
+
+    const page = await adminRequest('GET', `/admin/delivery/repartidores/${driver._id}`);
+    assert.equal(page.status, 200);
+    assert.equal((page.text.match(/data-copy-mapeo=/g) || []).length, 1);
+    assert.match(page.text, /Copiar mapeo de Mapeo Rep/);
+    const list = await adminRequest('GET', '/admin/delivery/repartidores');
+    assert.match(list.text, new RegExp(`data-copy-mapeo="${driver._id}"`));
+
+    const res = await adminRequest('GET', `/admin/delivery/repartidores/${driver._id}/mapeo`);
+    assert.equal(res.status, 200);
+    const data = JSON.parse(res.text);
+    assert.equal(data.count, 2);
+    const text = data.text;
+    assert.match(text, /^🚚 MAPEO DE DELIVERY - FERUMI SHOP\n👤 Repartidor: Mapeo Rep\n📦 Total de entregas: 2\n📅 Fecha: \d{2}\/\d{2}\/\d{4}\n\n━━━━━━━━━━━━━━━━━━\n\n📍 ENTREGA 1\n/);
+    assert.match(text, /👤 Cliente: Damaris Oregg\n📱 WhatsApp: \+595985998684\n🏙️ Ciudad: Capiatá\n🏠 Dirección: Ruta 1 km 21/);
+    assert.match(text, /🛍️ PEDIDO:\n- 2 x Rímel \d+ - 100\.000 Gs/);
+    assert.match(text, /- Productos: 100\.000 Gs\n- Delivery: 20\.000 Gs\n- TOTAL: 120\.000 Gs\n- Pagado: 100\.000 Gs\n- Pendiente: 20\.000 Gs/);
+    assert.match(text, /📌 UBICACIÓN:\nhttps:\/\/www\.google\.com\/maps\?q=-25\.3552,-57\.4454/);
+    assert.match(text, /📝 Observación: Portón negro/);
+    assert.match(text, /📍 ENTREGA 2\n\n👤 Cliente: Sin Mapa/);
+    assert.match(text, /Sin ubicación GPS registrada \(usar la dirección: Barrio Nuevo\)/);
+    assert.equal((text.match(/📝 Observación/g) || []).length, 1);
+    assert.equal((text.match(/━━━━━━━━━━━━━━━━━━/g) || []).length, 3);
+    assert.doesNotMatch(text, /Ya Entregado|De Otro/);
+    assert.match(text, /📊 RESUMEN FINAL\n- Total de entregas: 2\n- Total de productos: 200\.000 Gs\n- Total de delivery: 40\.000 Gs\n- Total a cobrar: 240\.000 Gs\n- Total pendiente: 140\.000 Gs$/);
+
+    const none = JSON.parse((await adminRequest('GET', `/admin/delivery/repartidores/${empty._id}/mapeo`)).text);
+    assert.equal(none.count, 0);
+    assert.equal(none.text, '');
+    assert.equal((await adminRequest('GET', `/admin/delivery/repartidores/${driver._id}/mapeo`, { role: 'operator' })).status, 403);
+    assert.equal((await adminRequest('GET', `/admin/delivery/repartidores/${driver._id}/mapeo`, { role: null })).status, 302);
+    assert.equal((await adminRequest('GET', '/admin/delivery/repartidores/zzz/mapeo')).status, 404);
+});

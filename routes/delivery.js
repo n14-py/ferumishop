@@ -7,6 +7,7 @@ const ticket = require('../lib/delivery/ticket');
 const { createDeliveryService, DeliveryError, isObjectId, clean } = require('../lib/delivery/service');
 const { createFleetService } = require('../lib/delivery/fleet');
 const { createRouteService } = require('../lib/delivery/route');
+const { buildMapeo } = require('../lib/delivery/mapeo');
 const { requirePermission, actorFromUser, can } = require('../lib/delivery/permissions');
 const { ORDER_STATUSES } = require('../lib/delivery/models');
 
@@ -404,6 +405,18 @@ module.exports = function registerDelivery(app, deps) {
                 fleet.historyOrders(driver._id, 40)
             ]);
             res.render('admin/delivery/repartidor', baseLocals(req, 'repartidores', { driver, finance, active, history }));
+        } catch (err) { next(err); }
+    });
+
+    app.get('/admin/delivery/repartidores/:id/mapeo', driversPerm, async (req, res, next) => {
+        try {
+            noStore(res);
+            if (!isObjectId(req.params.id)) return res.status(404).json({ ok: false, message: 'Repartidor no encontrado.' });
+            const driver = await DeliveryDriver.findById(req.params.id).lean();
+            if (!driver) return res.status(404).json({ ok: false, message: 'Repartidor no encontrado.' });
+            const orders = await fleet.activeOrders(driver._id);
+            const { count, text } = buildMapeo(driver, orders);
+            res.json({ ok: true, count, text });
         } catch (err) { next(err); }
     });
 
