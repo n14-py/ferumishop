@@ -147,10 +147,9 @@ test('homepage, promotions and brand pages render the new stage', async () => {
     assert.match(promos, /Lanzamiento diciembre/);
 
     const about = await ejs.renderFile(path.join(views, 'public/sobre-nosotros.html'), locals);
-    assert.match(about, /Luis Fernando Arce Fretes/);
-    assert.match(about, /Fadua Mahiumy Gomez Benitez/);
-    assert.match(about, /Dirección Ejecutiva/);
-    assert.match(about, /Experiencia del Cliente/);
+    assert.doesNotMatch(about, /Luis Fernando Arce Fretes/);
+    assert.doesNotMatch(about, /Fadua Mahiumy Gomez Benitez/);
+    assert.doesNotMatch(about, /Las personas detrás/);
     assert.match(about, /Belleza con identidad propia/);
     assert.match(about, /11 de enero de 2026/);
     assert.match(about, /Más de 1\.000 clientes/);
