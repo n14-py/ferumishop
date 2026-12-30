@@ -34,9 +34,7 @@ test('month totals follow the caja cards, withdrawals included', () => {
         egresos: 35000,
         disponible: 565000,
         reposicion: 30000,
-        duplicacion: 30000,
-        mayu: 5000,
-        nando: 20000
+        duplicacion: 30000
     });
 });
 
@@ -46,9 +44,10 @@ test('statement shows business, month, movements and totals', async () => {
     assert.equal(report.periodLabel, '01/11/2026 al 30/11/2026');
     const pages = await pdfPages(report);
     assert.equal(pages.length, 1);
-    for (const text of ['FERUMI', 'EXTRACTO DEL MES', 'Noviembre de 2026', 'Total recaudado', 'Gs. 100.000', 'Gs. 565.000', 'Bolsas & cajas', 'Página 1 de 1']) {
+    for (const text of ['FERUMI', 'EXTRACTO DEL MES', 'Noviembre de 2026', 'Total recaudado', 'Gs. 100.000', 'Gs. 565.000', 'Bolsas & cajas', 'Retiro de fondos: Mayu', 'Página 1 de 1']) {
         assert.ok(pages[0].includes(text), `falta "${text}"`);
     }
+    assert.doesNotMatch(pages[0], /Billetera/);
 });
 
 test('long months repeat the table header and never leave the totals alone', async () => {
