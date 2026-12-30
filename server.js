@@ -2574,6 +2574,7 @@ app.post('/admin/importaciones/pedidos/status/:id', requireAdmin, async (req, re
 // =============================================
 
 const shopCaja = require('./lib/orders');
+const cajaReport = require('./lib/caja-report');
 
 // Ver la caja del mes actual (Con filtros y cálculos históricos)
 app.get('/admin/caja', requireAdmin, async (req, res, next) => {
@@ -2710,14 +2711,23 @@ app.get('/admin/caja/reporte', requireAdmin, async (req, res, next) => {
         const endOfMonth = new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 0, 23, 59, 59);
 
         // Traemos todas las transacciones del mes ordenadas por fecha (de más antigua a más nueva para el reporte)
-        const transactions = await Transaction.find({ date: { $gte: startOfMonth, $lte: endOfMonth } }).sort({ date: 1 });
+        const transactions = await Transaction.find({ date: { $gte: startOfMonth, $lte: endOfMonth } }).sort({ date: 1, _id: 1 });
 
-        res.render('admin/reporte-caja', {
-            mesActual: targetDate.toLocaleString('es-PY', { month: 'long', year: 'numeric' }).toUpperCase(),
-            transactions
+        const report = cajaReport.buildCajaReport({
+            transactions,
+            year: targetDate.getFullYear(),
+            month: targetDate.getMonth() + 1,
+            address: shopCaja.storeFromConfig(res.locals.siteConfig).address
         });
+        const pdf = await cajaReport.renderCajaReport(report);
+        res.set({
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `inline; filename="${report.filename}"`,
+            'Cache-Control': 'private, no-store'
+        });
+        res.send(pdf);
     } catch (err) {
-        res.status(500).send("Error generando el reporte de caja");
+        next(err);
     }
 });
 
