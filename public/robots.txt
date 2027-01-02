@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
+Allow: /google-merchant.xml
+Allow: /feeds/google-merchant.xml
+Allow: /feeds/google-merchant.json
 Disallow: /admin
 Disallow: /api/
 Disallow: /asociada
