@@ -59,22 +59,13 @@ test('marks zero stock as out of stock and sums variant stock', () => {
     }), 5);
 });
 
-test('xml feed uses Google RSS namespace and PYG prices', () => {
+test('json api uses Merchant API productInputs shape', () => {
     const catalog = merchant.catalogFrom([sample, { ...sample, photos: [], name: 'Sin foto' }]);
-    const xml = merchant.xmlFeed(catalog, { baseUrl: 'https://www.ferumi.shop' });
-    assert.match(xml, /xmlns:g="http:\/\/base.google.com\/ns\/1.0"/);
-    assert.match(xml, /<g:id>6b10d10c978048f2ae2016ae<\/g:id>/);
-    assert.match(xml, /<g:price>20000 PYG<\/g:price>/);
-    assert.match(xml, /<g:identifier_exists>no<\/g:identifier_exists>/);
-    assert.equal(catalog.skipped.length, 1);
-    assert.equal(catalog.items.length, 1);
-});
-
-test('json feed uses Merchant API productInputs shape', () => {
-    const catalog = merchant.catalogFrom([sample]);
-    const json = merchant.jsonFeed(catalog, { baseUrl: 'https://www.ferumi.shop' });
+    const json = merchant.jsonApi(catalog, { baseUrl: 'https://www.ferumi.shop' });
     assert.equal(json.currency, 'PYG');
     assert.equal(json.feedLabel, 'PY');
+    assert.equal(json.count, 1);
+    assert.equal(json.skipped.length, 1);
     assert.equal(json.products[0].offerId, sample._id);
     assert.equal(json.products[0].productAttributes.price.amountMicros, '20000000000');
     assert.equal(json.products[0].productAttributes.availability, 'IN_STOCK');

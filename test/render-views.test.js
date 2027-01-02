@@ -290,39 +290,6 @@ test('edit product shows R2 video uploader', async () => {
     assert.match(html, /Ahora hay 2/);
 });
 
-test('google merchant admin shows the public feed urls', async () => {
-    const html = await ejs.renderFile(path.join(views, 'admin/google-merchant.html'), locals({
-        filename: path.join(views, 'admin/google-merchant.html'),
-        path: '/admin/google-merchant',
-        pageTitle: 'Google Merchant',
-        items: [{
-            offerId: 'abc',
-            title: 'Pestañas Mini',
-            imageLink: 'https://img.example/a.jpg',
-            link: 'https://www.ferumi.shop/producto/pestanas',
-            price: 20000,
-            salePrice: null,
-            availability: 'in_stock'
-        }],
-        skipped: [],
-        xmlUrl: 'https://www.ferumi.shop/google-merchant.xml',
-        jsonUrl: 'https://www.ferumi.shop/feeds/google-merchant.json',
-        apiUrl: 'https://www.ferumi.shop/api/google-merchant/products',
-        sourceName: 'FERUMI API',
-        merchantId: '',
-        dataSource: '',
-        apiReady: false,
-        hasServiceAccount: false,
-        success: null,
-        error: null,
-        syncResult: null
-    }));
-    assert.match(html, /https:\/\/www\.ferumi\.shop\/google-merchant\.xml/);
-    assert.match(html, /FERUMI API/);
-    assert.match(html, /Añadir productos desde un archivo/);
-    assert.match(html, /Pestañas Mini/);
-});
-
 test('checkout copy keeps the store location', async () => {
     const html = await ejs.renderFile(path.join(views, 'public/checkout.html'), locals({
         pageTitle: 'Checkout',
