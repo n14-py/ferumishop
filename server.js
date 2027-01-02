@@ -311,10 +311,7 @@ const siteConfigSchema = new mongoose.Schema({
     bankHolder: { type: String, default: '' },
     bankNote: { type: String, default: '' },
     homeSeoTitle: { type: String, default: '' },
-    homeSeoDescription: { type: String, default: '' },
-    googleMerchantId: { type: String, default: '' },
-    googleMerchantSourceName: { type: String, default: 'FERUMI API' },
-    googleMerchantDataSource: { type: String, default: '' }
+    homeSeoDescription: { type: String, default: '' }
 });
 
 const SiteConfig = mongoose.model('SiteConfig', siteConfigSchema);
@@ -1123,7 +1120,7 @@ registerEcommerce(app, {
 });
 
 require('./routes/videos')(app, { Product, SiteConfig, requireAdmin });
-require('./routes/google-merchant')(app, { Product, Promotion, SiteConfig, requireAdmin });
+require('./routes/google-merchant')(app, { Product, Promotion });
 
 function requireBotToken(req, res, next) {
     const expected = String(process.env.BOT_API_TOKEN || '').trim();
@@ -3171,7 +3168,6 @@ app.listen(PORT, () => {
         ? `✅ VPS ferumishopvideos: ${videoCfg.urls.join(', ')}`
         : 'ℹ️ VPS ferumishopvideos en espera: falta VIDEO_BOT_URL');
     require('./lib/video-bot').startScheduler({ Product, SiteConfig });
-    require('./lib/google-merchant').startScheduler({ Product, Promotion, SiteConfig });
     require('./lib/wa-control/scheduler').start().catch((err) => console.error('[wa-control] scheduler', err.message));
     
     // --- Script para crear el admin por primera vez ---
